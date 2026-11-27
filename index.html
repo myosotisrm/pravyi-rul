@@ -1,0 +1,793 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Правый руль: кофейный маршрут</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Rubik:wght@400;500;700&family=Manrope:wght@400;600;800&family=Unbounded:wght@800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: тёплая ностальгия нулевых, дорожный юмор Владика, без кринжа
+   IDEA: праворульная машинка с магнитолой: всё управление на кнопках магнитолы
+   PICTURE: телефон с живой игрой; справа панель режиссёра по шагам
+   COLOUR and TYPE: ночное море #12203a, коралл, жёлтый; пиксель только в заголовках, текст Rubik
+   LAYOUT: телефон 400px + заметки; на узком экране заметки под игрой */
+:root{color-scheme:light dark;--bg:light-dark(#efe7da,#120f0c);--panel:light-dark(#fffaf1,#1e1a15);--ink:light-dark(#1d1a16,#efe6d8);--muted:light-dark(#6b6358,#b0a593);--line:light-dark(#e2d6c2,#3a3229);--sun:#ff6b4a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Manrope,system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1180px;margin:0 auto;padding:clamp(16px,3vw,40px) max(4vw,12px);display:grid;grid-template-columns:400px minmax(0,1fr);gap:32px;align-items:start}
+@media(max-width:900px){.wrap{grid-template-columns:minmax(0,1fr)}}
+.phone{width:100%;max-width:400px;margin:0 auto;background:#0b0b0e;border-radius:44px;padding:12px;box-shadow:0 30px 70px #0007}
+.screen{position:relative;height:780px;border-radius:34px;overflow:hidden;background:#12203a;color:#f4ecd8;font:16px/1.4 Rubik,system-ui,sans-serif;user-select:none}
+@media(max-width:440px){.phone{padding:6px;border-radius:30px}.screen{height:calc(100svh - 40px);min-height:640px;border-radius:26px}}
+#main{position:absolute;left:0;right:0;top:0;bottom:0}
+.deckon #main{bottom:150px}
+.scr{position:absolute;inset:0;display:none;flex-direction:column}.scr.on{display:flex}
+.px{font-family:'Press Start 2P',monospace;letter-spacing:.02em}
+svg.pix{shape-rendering:crispEdges;display:block}
+.btn{font:700 15px Rubik,sans-serif;min-height:48px;border:0;border-radius:10px;padding:10px 16px;background:#ffd23f;color:#1b1b1b;box-shadow:0 4px 0 #b8901a;cursor:pointer}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 #b8901a}
+.btn.alt{background:#2c3e66;color:#f4ecd8;box-shadow:0 4px 0 #1a2644}
+.btn.red{background:var(--sun);color:#fff;box-shadow:0 4px 0 #b4442c}
+.btn.ghost{background:transparent;color:#a9b8d8;box-shadow:none;text-decoration:underline}
+.btn:disabled{opacity:.45;cursor:default}
+.w100{width:100%}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #7cf0ff;outline-offset:2px}
+.dlg{position:absolute;left:10px;right:10px;bottom:10px;background:#141432;border:3px solid #f4ecd8;border-radius:12px;padding:12px 14px 16px;min-height:120px;cursor:pointer;z-index:6}
+.dlg .who{font:700 13px Rubik;color:#ffd23f;margin-bottom:6px;display:flex;gap:8px;align-items:center;text-transform:uppercase;letter-spacing:.04em}
+.dlg .txt{font-size:18px;line-height:1.4}
+.dlg .more{position:absolute;right:12px;bottom:6px;font-size:13px;color:#a9b8d8}
+@keyframes bl{50%{opacity:.25}}
+.hud{display:flex;justify-content:space-between;align-items:center;padding:10px 12px;gap:8px;background:#0d1730;border-bottom:3px solid #000;font:500 14px Rubik}
+.hud b{color:#ffd23f}
+.scroll{overflow-y:auto;flex:1;padding:14px}
+.mapbox{position:relative;flex:1;overflow:hidden;background:#2f5fa6}
+.mapbox svg{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)}
+.pinb{cursor:pointer}
+.card{background:#1b2a4d;border:2px solid #000;border-radius:12px;padding:14px;margin:0 0 10px}
+.card.on{border-color:#ffd23f}
+.card.done{opacity:.75}
+.step{display:flex;gap:10px;align-items:center;font:700 16px Rubik}
+.step .num{width:28px;height:28px;border-radius:50%;background:#2c3e66;display:grid;place-items:center;font-size:14px;flex:none}
+.card.on .num{background:#ffd23f;color:#111}.card.done .num{background:#4cd964;color:#111}
+.sub{font-size:14px;color:#a9b8d8;margin:6px 0 10px}
+.task{display:flex;gap:10px;align-items:center;background:#1b2a4d;border:2px solid #000;border-radius:12px;padding:10px 12px;margin-bottom:8px}
+.task .t{flex:1;font:500 16px/1.25 Rubik}.task .t small{display:block;color:#a9b8d8;font-size:14px;font-weight:400}
+.task .btn{font-size:14px;min-width:84px;min-height:44px}
+.tag{font:700 12px Rubik;background:#4cd964;color:#111;padding:5px 8px;border-radius:6px;white-space:nowrap}
+.pts{font:700 12px Rubik;color:#ffd23f;white-space:nowrap}
+.modal{position:absolute;inset:0;background:#000b;display:none;align-items:flex-end;z-index:20}.modal.on{display:flex}
+.mbox{width:100%;background:#141432;border-top:3px solid #f4ecd8;border-radius:18px 18px 0 0;padding:18px 16px 22px;max-height:92%;overflow:auto}
+.mbox h3{font:700 19px/1.25 Rubik;margin:0 0 10px;color:#ffd23f}
+.opt{display:block;width:100%;text-align:left;font:500 17px Rubik;background:#1b2a4d;color:#f4ecd8;border:2px solid #000;border-radius:10px;padding:10px 12px;margin:6px 0;cursor:pointer;min-height:48px}
+.opt.bad{border-color:var(--sun);animation:sh .3s}@keyframes sh{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+.opt.sel{border-color:#ffd23f}
+input.tx{width:100%;font:500 17px Rubik;padding:12px;border-radius:10px;border:2px solid #000;background:#f4ecd8;color:#111}
+.note{font-size:14px;color:#a9b8d8;margin:8px 0}
+.toast{position:absolute;left:50%;top:60px;transform:translate(-50%,-300%);z-index:40;background:#ffd23f;color:#111;border:3px solid #000;border-radius:12px;padding:10px 14px;font:700 14px/1.3 Rubik;transition:transform .45s cubic-bezier(.2,1.5,.4,1);display:flex;gap:10px;align-items:center;width:max-content;max-width:92%}
+.toast.on{transform:translate(-50%,0)}
+.push{position:absolute;left:10px;right:10px;top:12px;background:#f5f5f7;color:#111;border-radius:16px;padding:10px 12px;font:14px/1.35 Manrope;display:flex;gap:10px;box-shadow:0 10px 30px #0008;transform:translateY(-160%);transition:transform .5s;z-index:50;cursor:pointer}
+.push.on{transform:none}.push b{font-size:13px}
+.choices{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.choice{background:#12203a;border:2px solid #000;border-radius:10px;padding:8px;cursor:pointer;color:#f4ecd8;font:500 14px Rubik;text-align:center;min-height:44px}
+.choice.on{border-color:#ffd23f;background:#2c3e66}
+.sw{width:44px;height:44px;border-radius:10px;border:2px solid #000;cursor:pointer}.sw.on{outline:3px solid #ffd23f;outline-offset:2px}
+.meter{height:36px;background:#0d1730;border:2px solid #000;border-radius:8px;position:relative;overflow:hidden;margin:14px 0}
+.meter .zone{position:absolute;top:0;bottom:0;background:#4cd964}
+.meter .hand{position:absolute;top:-2px;bottom:-2px;width:8px;background:#ffd23f;border:2px solid #000}
+.coupon{font:700 22px Rubik;background:#f4ecd8;color:#111;border:3px dashed var(--sun);border-radius:10px;padding:12px;text-align:center;margin:10px 0;letter-spacing:.08em}
+.big{font:700 44px/1 Rubik;color:#ffd23f}
+.bar{height:14px;background:#0d1730;border:2px solid #000;border-radius:99px;overflow:hidden}.bar i{display:block;height:100%;background:linear-gradient(90deg,#ffd23f,#ff6b4a)}
+.hist{font-size:14px;color:#cdd6ea;display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid #2c3e66}
+/* story popup */
+.story{position:absolute;inset:0;z-index:35;display:none;flex-direction:column;background:radial-gradient(circle at 50% 22%,#2c3f72,#0b1226 72%);padding:26px 18px 18px}
+.story.on{display:flex}
+.story .por{width:176px;height:176px;margin:6px auto 12px;background:#1b2a4d;border:3px solid #000;border-radius:22px;display:grid;place-items:center;flex:none;box-shadow:0 8px 0 #000}
+.story .who{text-align:center;font:700 14px Rubik;color:#ffd23f;letter-spacing:.08em;text-transform:uppercase}
+.story .txt{flex:1;font:500 22px/1.45 Rubik;margin-top:14px;overflow:auto;min-height:0}
+.story .dots{display:flex;gap:6px;justify-content:center;margin:10px 0}
+.story .dots i{width:8px;height:8px;border-radius:50%;background:#2c3e66}.story .dots i.on{background:#ffd23f}
+.story .extra{margin-bottom:10px}
+.task.lock{opacity:.5}.lockt{font:500 12px Rubik;color:#a9b8d8;text-align:right;max-width:90px}
+.sndb{position:absolute;top:14px;right:14px;z-index:3;background:#0b1226cc;color:#ffd23f;border:2px solid #ffd23f;border-radius:999px;font:700 12px Rubik;padding:6px 10px;min-height:32px;cursor:pointer}
+.bLogo{position:relative;width:157px;height:58px;margin:0 auto;animation:bDrop .8s steps(8) both}
+.bShine{position:absolute;inset:0;background:linear-gradient(100deg,transparent 42%,#ffd23f 50%,transparent 58%) 0 0/300% 100% no-repeat;-webkit-mask-size:contain;mask-size:contain;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;animation:bShine 4s linear 1.4s infinite}
+.bSub{animation:bFade .4s steps(4) .7s both}.bSub2{animation:bFade .4s steps(4) 1.5s both}
+.bTitle{animation:bPop .5s steps(5) 1s both,bBob 1.9s steps(2) 1.6s infinite}
+.bStart{animation:bFade .4s steps(4) 1.8s both,bPulse 1.4s ease-in-out 2.4s infinite}
+@keyframes bDrop{0%{opacity:0;transform:translateY(-24px)}60%{opacity:1;transform:translateY(4px)}100%{transform:none}}
+@keyframes bFade{from{opacity:0}to{opacity:1}}
+@keyframes bPop{0%{opacity:0;transform:scale(.4)}70%{opacity:1;transform:scale(1.12)}100%{transform:none}}
+@keyframes bBob{50%{transform:translateY(-3px)}}
+@keyframes bShine{0%{background-position:100% 0}35%,100%{background-position:0 0}}
+@keyframes bPulse{50%{transform:scale(1.06)}}
+@media (prefers-reduced-motion:reduce){.bLogo,.bShine,.bSub,.bSub2,.bTitle,.bStart{animation:none}}
+.pchead{font:400 10px 'Press Start 2P';color:#ffd23f;text-align:center;margin:6px 0 12px;letter-spacing:.06em}
+.env{width:86%;margin:10px auto 0;cursor:pointer;animation:envIn .5s steps(5) both,envW 1.6s ease-in-out .6s infinite;filter:drop-shadow(0 8px 0 #0006)}
+.env.go{animation:envGo .45s steps(5) forwards}
+@keyframes envIn{from{transform:translateY(40px) scale(.8);opacity:0}}@keyframes envW{0%,80%,100%{transform:rotate(0)}85%{transform:rotate(-3deg)}90%{transform:rotate(3deg)}95%{transform:rotate(-2deg)}}@keyframes envGo{40%{transform:scale(1.08)}100%{transform:translateY(60px) scale(.6);opacity:0}}
+.pcpop{animation:pcUp .6s cubic-bezier(.2,1.4,.4,1) both}@keyframes pcUp{from{transform:translateY(80px) scale(.7);opacity:0}}
+.pc3d{perspective:1000px}.pcin{position:relative;transition:transform .6s;transform-style:preserve-3d;cursor:pointer;transform:rotate(-1.5deg)}.pcin.flip{transform:rotate(-1.5deg) rotateY(180deg)}
+.pcface{backface-visibility:hidden;-webkit-backface-visibility:hidden}.pcback{position:absolute;inset:0;transform:rotateY(180deg)}
+.pcfr{background:#f4ecd8;color:#1b1b1b;border:3px solid #000;border-radius:6px;padding:8px;box-shadow:0 10px 0 #0007,0 0 0 4px #f4ecd833;height:100%;box-sizing:border-box}
+.pcfr svg{border:2px solid #000}
+.pccap{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-top:8px;font:700 15px/1.2 Rubik}.pccap span{font:400 8px 'Press Start 2P';color:#8a1020;white-space:nowrap}
+.pcbk{display:flex;gap:8px;background:repeating-linear-gradient(#f4ecd8 0 19px,#e3d6b8 19px 20px)}.pcbl{flex:1.3;font:italic 500 13px/1.45 Rubik;color:#24324f;display:flex;flex-direction:column;justify-content:space-between;border-right:2px dashed #c9b48a;padding-right:8px;overflow:hidden}
+.pcsig{font:400 8px 'Press Start 2P';color:#8a1020;margin-top:6px}.pcbr{flex:1;display:flex;flex-direction:column;gap:6px;font:500 11px/1.3 Rubik;color:#3a3a3a}.pcst{width:62%;align-self:flex-end;padding:3px;background:#fff;outline:2px dashed #c9b48a}.pcst svg{border:none}.pcln{border-bottom:1px solid #b9a77f;padding-bottom:2px}
+.pchint{text-align:center;font:400 13px Rubik;color:#a9b8d8;margin:14px 0 12px}
+.pcspark{position:relative;height:0}.pcspark i{position:absolute;left:50%;top:-220px;width:6px;height:6px;background:#ffd23f;animation:spk .8s steps(6) forwards;transform:rotate(var(--a)) translateY(0)}@keyframes spk{to{transform:rotate(var(--a)) translateY(calc(-1*var(--d)));opacity:0}}
+@media (prefers-reduced-motion:reduce){.env,.pcpop,.pcspark i{animation:none}.pcin{transition:none}}
+.trash{animation:trb 1.6s steps(2) infinite;filter:drop-shadow(1px 1px 0 #000)}.trash.got{animation:trg .4s steps(4) forwards}@keyframes trb{50%{transform:translateY(-1px)}}@keyframes trg{to{transform:translateY(-14px);opacity:0}}
+.ship{animation:rock 2.6s ease-in-out infinite;transform-box:fill-box;transform-origin:50% 100%}@keyframes rock{0%,100%{transform:rotate(-2deg)}50%{transform:rotate(2deg) translateY(1px)}}
+.secretpin{animation:pu 1.4s infinite;transform-box:fill-box;transform-origin:center}@keyframes pu{50%{opacity:.55}}
+/* deck = car stereo */
+#deck{position:absolute;left:0;right:0;bottom:0;height:150px;background:linear-gradient(#3a3a42,#1d1d22);border-top:3px solid #000;padding:8px 10px 10px;display:none;z-index:8}
+.deckon #deck{display:block}
+.unit{display:flex;gap:8px;align-items:stretch;height:58px}
+.lcd{flex:1;background:#0f2a22;border:3px solid #000;border-radius:6px;color:#7dffb0;padding:6px 8px;overflow:hidden;cursor:pointer;position:relative;text-shadow:0 0 6px #7dffb088}
+.lcd .ln1{font:400 9px 'Press Start 2P';white-space:nowrap;display:inline-block}
+.lcd.play .ln1{animation:mq 9s linear infinite}@keyframes mq{0%{transform:translateX(60%)}100%{transform:translateX(-100%)}}
+.lcd .ln2{font:700 15px Rubik;margin-top:6px;display:flex;justify-content:space-between}
+.cas{width:92px;background:#141418;border:3px solid #000;border-radius:6px;display:flex;align-items:center;justify-content:space-around;position:relative}
+.cas::before{content:"";position:absolute;left:10px;right:10px;top:24px;height:6px;background:#5b3a29;opacity:.7}
+.reel{width:24px;height:24px;border-radius:50%;background:repeating-conic-gradient(#ddd 0 30deg,#777 30deg 60deg);border:3px solid #000;position:relative;z-index:1}
+.spin .reel{animation:sp 1.2s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}
+.keys{display:grid;grid-template-columns:repeat(3,minmax(0,.72fr)) repeat(3,minmax(0,1.28fr));gap:6px;margin-top:8px}
+.key{min-height:56px;border:2px solid #000;border-radius:6px;background:linear-gradient(#5a5a64,#3a3a42);color:#eee;font:700 12px Rubik;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;box-shadow:0 3px 0 #000}
+.key{font-size:11px;letter-spacing:0;padding:0 4px;white-space:nowrap}
+.mbox{position:relative}.mx{position:absolute;right:10px;top:10px;width:44px;height:44px;border:0;border-radius:50%;background:#2c3e66;color:#f4ecd8;font:700 22px Rubik;cursor:pointer;z-index:2}
+#snowc{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.key b{font:400 9px 'Press Start 2P';color:#ffd23f}
+.key.on{background:linear-gradient(#ffd23f,#d9a91d);color:#111}.key.on b{color:#111}
+.key:active{transform:translateY(2px);box-shadow:0 1px 0 #000}
+/* coach */
+.coach{position:absolute;inset:0;z-index:30;display:none}.coach.on{display:block}
+.hole{position:absolute;border-radius:12px;box-shadow:0 0 0 9999px #000c;border:3px solid #ffd23f;transition:all .3s;pointer-events:none}
+.tip{position:absolute;left:14px;right:14px;background:#ffd23f;color:#111;border-radius:12px;padding:12px 14px;font:500 16px/1.35 Rubik;border:3px solid #000}
+.tip b{display:block;margin-bottom:4px}
+.side h1{font:800 clamp(26px,3.4vw,40px)/1.08 Unbounded,sans-serif;margin:0 0 10px;text-wrap:balance}
+.side .lead{color:var(--muted);margin:0 0 18px;max-width:62ch}
+.steps{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:16px}
+.steps span{font-size:13px;padding:4px 10px;border-radius:99px;background:var(--panel);border:1px solid var(--line);color:var(--muted)}
+.steps span.on{background:var(--sun);border-color:var(--sun);color:#fff}
+.steps span.done{color:var(--ink)}
+.pan{background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:20px 22px}
+.pan h2{font:800 22px/1.15 Unbounded,sans-serif;margin:0 0 12px}
+.pan h4{margin:14px 0 4px;font-size:13px;color:var(--sun);font-weight:800}
+.pan p{margin:0 0 6px}
+.quote{background:var(--bg);border-radius:12px;padding:10px 12px;font-size:15px;margin:6px 0}
+.ctrl{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+.ctrl button{min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font:600 14px Manrope;padding:0 14px;cursor:pointer}
+.small{font-size:13px;color:var(--muted);margin-top:12px}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="phone"><div class="screen" id="S"><div id="main">
+
+    <section class="scr on" id="s-touch" style="background:#f2ede4;color:#1b1b1b;font-family:Manrope">
+      <div style="padding:22px 18px 8px"><div style="font:800 12px Manrope;color:#ff6b4a">ШАГ 0</div><div style="font:800 22px/1.15 Unbounded;margin-top:6px">Где гость видит игру</div></div>
+      <div class="scroll" style="padding-top:4px">
+        <div style="background:#fff;border-radius:18px;padding:14px;display:flex;gap:14px;align-items:center;margin-bottom:12px">
+          <svg viewBox="0 0 90 120" width="84" height="112" aria-hidden="true"><path d="M14 22h62l-7 92H21z" fill="#f4efe6" stroke="#c9bfae" stroke-width="2"/><rect x="10" y="12" width="70" height="12" rx="4" fill="#3a2a22"/><rect x="18" y="46" width="54" height="44" fill="#12203a"/><rect x="22" y="50" width="20" height="20" fill="#fff"/><rect x="24" y="52" width="6" height="6" fill="#111"/><rect x="34" y="52" width="6" height="6" fill="#111"/><rect x="24" y="62" width="6" height="6" fill="#111"/><rect x="36" y="64" width="4" height="4" fill="#111"/><rect x="46" y="52" width="22" height="6" fill="#ffd23f"/><rect x="46" y="62" width="22" height="4" fill="#ff6b4a"/><rect x="22" y="76" width="46" height="4" fill="#f4ecd8"/></svg>
+          <div><b>Стикер на стакане</b><div style="font-size:14px;color:#6b6358">«Права на маршрут. Сканируй QR: 50 баллов сразу, дальше наклейки по Владику и подарок»</div><button class="btn red" style="margin-top:10px" data-go="qr">Сканировать QR</button></div>
+        </div>
+        <div style="background:#fff;border-radius:18px;padding:14px;display:flex;gap:14px;align-items:center;margin-bottom:12px">
+          <svg viewBox="0 0 70 120" width="66" height="112" aria-hidden="true"><rect x="2" y="2" width="66" height="116" rx="10" fill="#12203a"/><rect x="10" y="40" width="50" height="22" fill="#ff6b4a"/><rect x="18" y="66" width="12" height="6" fill="#ffd23f"/><rect x="16" y="72" width="38" height="8" fill="#ffd23f"/><rect x="20" y="80" width="6" height="5" fill="#111"/><rect x="44" y="80" width="6" height="5" fill="#111"/><rect x="12" y="96" width="46" height="12" rx="6" fill="#fff"/></svg>
+          <div><b>Баннер в приложении, сторис</b><div style="font-size:14px;color:#6b6358">«Во Владике три правды: сопки, туман и правый руль. Собери все три, баллы капают в приложение»</div><button class="btn alt" style="margin-top:10px" data-go="app">Открыть из приложения</button></div>
+        </div>
+        <div style="background:#fff;border-radius:18px;padding:14px"><b>Фраза бариста при выдаче</b><div style="font-size:14px;color:#6b6358">«На стакане права на маршрут: отсканируйте, 50 баллов придут сразу»</div></div>
+      </div>
+    </section>
+
+    <section class="scr" id="s-boot" style="background:#12203a">
+      <svg class="pix" id="bootArt" viewBox="0 0 120 150" style="width:100%;flex:1"></svg>
+      <button id="bootSnd" class="sndb" aria-label="Музыка заставки">♪ ВКЛ</button>
+      <div style="position:absolute;top:64px;left:0;right:0;text-align:center;pointer-events:none">
+        <div class="bLogo"><img id="kmTitle" alt="Coffee Machine" width="157" height="58" style="height:58px;width:157px;image-rendering:pixelated;display:block"><div class="bShine" id="bShine"></div></div><div class="bSub" style="font:700 11px Rubik;letter-spacing:.2em;color:#cfd8ea;margin:8px 0 16px">ПРЕДСТАВЛЯЕТ</div>
+        <div class="px bTitle" style="font-size:26px;line-height:1.3;color:#ffd23f;text-shadow:3px 3px 0 #b4442c,6px 6px 0 #000">ПРАВЫЙ<br>РУЛЬ</div>
+        <div class="bSub2" style="font:700 14px Rubik;margin-top:12px;letter-spacing:.12em">КОФЕЙНЫЙ МАРШРУТ · 25 RUS</div>
+      </div>
+      <div style="position:absolute;bottom:56px;left:0;right:0;text-align:center"><button class="btn red bStart" id="start" style="font-size:18px;padding:14px 30px">Старт</button><div style="font-size:13px;margin-top:12px;color:#a9b8d8">Со звуком веселее</div></div>
+    </section>
+
+    <section class="scr" id="s-intro" style="background:#12203a"><svg class="pix" id="introArt" viewBox="0 0 120 150" style="width:100%;flex:1"></svg></section>
+
+    <section class="scr" id="s-m0">
+      <div class="hud"><span class="px" style="font-size:10px">МИССИЯ 0</span><span>Баллы: <b id="m0pts">0</b></span></div>
+      <div class="scroll" id="m0body"></div>
+    </section>
+
+    <section class="scr" id="s-map">
+      <div class="hud"><span id="hNick">Водитель</span><span>Наклейки <b id="hStk">1/10</b></span><span>Баллы <b id="hPts">0</b></span></div>
+      <div class="mapbox" id="mapbox"><svg class="pix" id="map"></svg><canvas id="snowc"></canvas></div>
+    </section>
+
+    <section class="scr" id="s-loc">
+      <button class="mx" id="locX" aria-label="Закрыть и вернуться на карту" style="z-index:5">×</button>
+      <svg class="pix" id="locArt" viewBox="0 0 120 60" style="width:100%;flex:none"></svg>
+      <div class="scroll" id="locBody"></div>
+    </section>
+
+    <section class="scr" id="s-stk">
+      <div class="hud"><span>Твоя машина</span><span>Наклейки <b id="sStk"></b></span></div>
+      <div class="scroll"><svg class="pix" id="carBig" viewBox="0 0 220 110" style="width:100%;background:#0d1730;border:2px solid #000;border-radius:12px"></svg>
+      <p class="note" style="text-align:center">Каждая ачивка клеится на кузов. Десятая придёт настоящей: наклейка на твою машину.</p><div id="album" style="display:grid;grid-template-columns:repeat(2,1fr);gap:8px"></div></div>
+    </section>
+
+    <section class="scr" id="s-pts">
+      <div class="hud"><span>Баллы и подарок</span><span id="linkSt"></span></div>
+      <div class="scroll" id="ptsBody"></div>
+    </section>
+
+    <section class="scr" id="s-final" style="background:#12203a"><div class="scroll" id="finalBody" style="text-align:center"></div></section>
+  </div>
+
+  <div id="deck">
+    <div class="unit">
+      <div class="lcd" id="lcd" role="button" tabindex="0" aria-label="Радио"><div class="ln1" id="lcd1">РАДИО ВЫКЛ</div><div class="ln2"><span id="lcdSt">♪ —</span><span id="lcdPts">0 Б</span></div></div>
+      <div class="cas" id="cas"><div class="reel"></div><div class="reel"></div></div>
+    </div>
+    <div class="keys">
+      <button class="key" id="kPrev" aria-label="Предыдущая станция">◀◀</button>
+      <button class="key" id="kPlay" aria-label="Радио">▶❚❚</button>
+      <button class="key" id="kNext" aria-label="Следующая станция">▶▶</button>
+      <button class="key" data-k="map"><b>1</b>КАРТА</button>
+      <button class="key" data-k="stk"><b>2</b>НАКЛЕЙКИ</button>
+      <button class="key" data-k="pts"><b>3</b>БАЛЛЫ</button>
+    </div>
+  </div>
+
+  <div class="story" id="story"><button class="btn ghost" id="sskip" style="position:absolute;right:10px;top:10px;min-height:40px;padding:0 10px;font-size:14px">Пропустить</button><div class="por" id="por"></div><div class="who" id="swho"></div><div class="txt" id="stxt"></div><div class="dots" id="sdots"></div><div class="extra" id="sextra"></div><button class="btn red w100" id="snext">Дальше</button></div>
+  <div class="coach" id="coach"><div class="hole" id="hole"></div><div class="tip" id="tip"></div></div>
+  <div class="modal" id="modal"><div class="mbox" id="mbox"></div></div>
+  <div class="toast" id="toast"></div>
+  <div class="push" id="push"></div>
+  </div></div>
+
+  <aside class="side">
+    <h1>Правый руль: игра глазами гостя</h1>
+    <p class="lead">Слева живой прототип, пройди его от стакана до подарка. Справа на каждом шаге: что видит гость, какая механика работает, что говорим и как это устроено технически.</p>
+    <div class="steps" id="steps"></div>
+    <div class="pan" id="pan"></div>
+    <div class="ctrl"><button id="skip">Демо: добавить наклейку</button><button id="reset">Начать заново</button></div>
+    <p class="small">Прототип: QR, СМС, геолокация, коды и перевод баллов имитируются. Цифры баллов условные.</p>
+  </aside>
+</div>
+<script>
+{
+const $=id=>document.getElementById(id);
+/* ---------- economy (условно) ---------- */
+const P0=50,PS=30,PFIN=200,THR=[3,6,10];
+/* ---------- notes ---------- */
+const STEPS=[['touch','Точка контакта'],['boot','Вход'],['m0','Миссия 0'],['link','Баллы в приложение'],['coach','Подсказки'],['map','Карта'],['loc','Точка и задания'],['night','Ночной Золотой'],['email','Бонус от Гоши'],['push','Возврат'],['snow','Снег и гололёд'],['gulls','Чайки против чеков'],['trash','Чистый Владик'],['secret','Секретный форт'],['stk','Наклейки'],['pts','Перевод баллов'],['final','Финал']];
+const NOTES={
+touch:{h:'Шаг 0. Где гость видит игру',g:'Стикер с QR на стакане, баннер в приложении, сторис сети. Бариста одной фразой обещает 50 баллов сразу.',m:'Обещание конкретное и мгновенное: «50 баллов сразу», а не «игра про город». QR со стакана несёт уникальный код, и первый бонус засчитывается без ввода.',c:['Стикер: «Права на маршрут. Сканируй QR: 50 баллов сразу, дальше наклейки по Владику и подарок»','Бариста: «На стакане права на маршрут: отсканируйте, 50 баллов придут сразу»'],t:'В QR зашит одноразовый код стакана (вариант дешевле: один QR на всех и «код дня» у бариста). Из приложения игра открывается со ссылкой, в которой уже есть ID гостя.'},
+boot:{h:'Шаг 1. Вход',g:'Ссылка открывается в браузере: титул и одна кнопка «Старт». Без установки и регистрации.',m:'Одно действие на экране. Звук включается этой же кнопкой.',c:['«Правый руль. Кофейный маршрут. 25 RUS»'],t:'Веб-страница или Telegram Mini App. Прогресс хранится на сервере по ID устройства, после привязки номера переносится на гостя.'},
+m0:{h:'Шаг 2. Миссия 0, одна для всех',g:'Гоша на весь экран объясняет суть. Дальше три шага по порядку: машина, код со стакана, привязка приложения.',m:'Одинаковый старт с гарантированной наградой: код со стакана в руке сразу даёт 50 баллов и наклейку «25 RUS». Машина выбирается один раз здесь.',c:['Гоша: «Код со стакана, и 50 баллов твои»'],t:'Код проверяет n8n по таблице выданных кодов: один код = одно начисление.'},
+link:{h:'Шаг 3. Баллы в приложение',g:'Сразу после первого бонуса: привязать номер из приложения (код из СМС) или «позже», тогда баллы копятся в игре.',m:'Номер просим после первой награды: терять уже полученное жалко.',c:['«Баллы уже твои. Привяжи номер, и они упадут на счёт»'],t:'Игра шлёт событие в n8n, n8n находит гостя по номеру и начисляет через модуль бонусов портала. Нужен сервисный доступ от IT и тип начисления «Игра». Пилот без интеграции: ежедневный CSV в «Бонусные баллы массово».'},
+coach:{h:'Шаг 4. Подсказки при первом входе',g:'Три подсветки: карта, кнопки магнитолы, дисплей с баллами и радио.',m:'Вместо меню магнитола: ◀◀ ▶ ▶▶ для радио и пресеты 1 карта, 2 наклейки, 3 баллы.',c:['«Кнопки магнитолы: 1 карта, 2 машина с наклейками, 3 баллы и подарок»'],t:'Подсказки показываются один раз.'},
+map:{h:'Шаг 5. Карта',g:'Кроме точек с заданиями, на карте 5 открыток (фиолетовые значки): подлодка С-56, вокзал «9288», океанариум, пляж Шамора и парусник «Паллада» в Золотом Роге. Раз в несколько часов «Паллада» уходит в рейс, и у причала пусто: повод вернуться. Собрал все 5 открыток, получи +50 баллов. Новая точка: бухта Стеклянная с мини-игрой «найди стекляшки» и посылом не уносить их с пляжа. Заезжаешь, и получаешь открытку с видом и своей машиной, она копится в альбоме. Пиксельный Владивосток, 10 точек и знак вопроса вверху справа. Машинка едет к точке только по дорогам и мостам.',m:'Порядок точек свободный. Знак вопроса дразнит любопытство с первой минуты.',c:['HUD: позывной, наклейки, баллы'],t:'Точки, задания и тексты лежат в таблице: маркетинг меняет их без программиста.'},
+loc:{h:'Шаг 6. Герой, потом задания по порядку',g:'В Миллионке первый шаг: завтрак в бистро Кофемашины на Фокина, 10б, с кнопкой «Построить маршрут» и шеф-баристой Кофемашины Лизой, которая объясняет, что такое фильтр-кофе. На точке сначала герой на весь экран, потом список заданий. Задания открываются строго по очереди: сначала чекин на месте, потом фото, потом загадка или код.',m:'Порядок защищает от фото из интернета: без чекина фото не загрузить. Фото только со стаканом или продуктом Кофемашины: самые оригинальные получают сертификат, голосование в ТГ-канале сети.',c:['«Фото со стаканом или продуктом Кофемашины. Самые оригинальные наградим сертификатом, голосуем в нашем ТГ-канале»'],t:'Фото уходят в чат модерации, раз в неделю лучшие публикуются в канале с опросом. Баллы только за проверяемые шаги, лимит на день.'},
+email:{h:'Шаг 7. Бонус от Гоши: почта для чеков',g:'После первого выполненного задания прилетает Гоша: чайки устали собирать чеки по всему городу, укажи почту для электронных чеков. +20 баллов.',m:'Полезное для сети действие (почта в приложении) подаётся шуткой и маленькой наградой, а не формой.',c:['Гоша: «Весь город в чеках, а нам потом гнёзда из них вить. Пусть лучше лежат у тебя на почте»'],t:'Почта уходит в карточку гостя по номеру через тот же n8n. Если почта уже есть, гость её только подтверждает.'},
+night:{h:'Ночной Золотой',g:'Когда машинка едет к Золотому мосту, карта плавно темнеет: огни на сопках, светящийся мост. Сцена точки тоже ночная, радио само переключается на «Ночной Золотой».',m:'Смена времени суток делает одну точку событием и подводит к ночному фото. Пробка на мосту превращается в мини-игру: перестраиваться между рядами и не пролить кофе.',c:['Гоша: «Пока ехал, стемнело. У Золотого Рога так всегда: город включает огни, как гирлянду на сопках»'],t:'В рабочей версии ночь можно включать по реальному времени гостя: после заката у моста бонус за ночной кадр.'},
+snow:{h:'Снег и гололёд',g:'После 5-го задания над картой начинается снегопад: трава и деревья в снегу, дороги ледяные. Машинка едет медленнее и с заносом, в «Пробке на Золотом» её тащит по льду, и перестраиваться нужно заранее.',m:'Погода меняет знакомую карту и даёт повод для продажи: в автокафе появляется бонус «Согрейся: горячий напиток», вне очереди, +60 баллов.',c:['Гоша: «Во Владике погода меняется быстрее, чем светофор на Светланской»'],t:'В рабочей версии снег можно включать по реальной погоде во Владивостоке (API прогноза), а бонус давать только в снегопад.'},
+trash:{h:'Чистый Владик',g:'После 3 выполненных заданий на дорогах появляются 8 предметов мусора. Гоша: «Чайки мусор не бросают, мы его только разносим. Город наш, значит и порядок наш». Мусор сам улетает в багажник, когда маршрут проходит через него: счётчик «мусор 3/8», в конце «Дороги чистые!».',m:'Посыл звучит через героев, без морали: Гоша, Михалыч про пакеты в море, бабушка Валя про субботник. Механика не требует отдельных действий: гость убирает город попутно.',c:['Гоша: «Город наш, значит и порядок наш»'],t:'Баллов за мусор нет: это имиджевая часть, не влияет на бюджет.'},
+gulls:{h:'Чайки против чеков',g:'После 6 выполненных заданий, если почта так и не указана, Гоша устраивает мини-игру: ловить падающие чеки стаканом 20 секунд. За каждый чек +2 балла, в конце снова просьба указать почту (+20).',m:'Второе, игровое касание для тех, кто пропустил первую просьбу. Сначала награда и смех, потом просьба. В демо игра показывается всем после 6-го задания.',c:['Гоша: «Опять чеки! Весь Владик в бумажках. Лови стаканом, а потом давай уже почту»'],t:'Условие в рабочей версии: выполнено 6 заданий и у гостя в карточке нет почты.'},
+push:{h:'Шаг 8. Возврат',g:'Через пару дней пуш от Гоши: на Русском туман, самое время для моста.',m:'Живая погода даёт повод вернуться без скидок.',c:['«Гоша: на Русском туман! Проедь мост, пока не рассеялся»'],t:'Пуш через Telegram-бота или пуши приложения. Триггер: прогноз погоды или ручной запуск.'},
+secret:{h:'Шаг 9. Секретный форт',g:'Знак вопроса вверху справа. При тапе появляется Капитан Фуражкин, дух Владивостокской крепости: «Глазастый, ишь какой!» Открывает форт после 6 наклеек и трёх гудков.',m:'Секрет виден сразу, но открывается в середине пути, где интерес обычно проседает. Три гудка добавляют немного абсурда. Награда: золотая наклейка и +100 баллов, сверх основных десяти.',c:['Капитан: «Шпионов не пускаю. Собери шесть наклеек и посигналь трижды, как положено в крепости»'],t:'Условие открытия задаётся в таблице: можно поменять на «после 5 наклеек» или «после рассвета у маяка».'},
+stk:{h:'Шаг 10. Наклейки на машине',g:'Кнопка 2: машина крупно, наклейки на кузове, альбом с подсказками, где взять остальные.',m:'Пустые места на кузове сами тянут собрать остальное.',c:['«Десятая придёт настоящей: наклейка на твою машину»'],t:'—'},
+pts:{h:'Шаг 11. Перевод баллов',g:'Кнопка 3: копилка, переведено в приложение, сколько до следующего перевода. На 3, 6 и 10 наклейках копилка уходит в приложение.',m:'Пороги дают ритм. Перевод пачкой проще проверить на накрутку.',c:['«Копилка 90 баллов. Перевести в приложение»'],t:'Один перевод = один вызов с ключом «игрок + порог», повтор не начислит дважды. Подозрительных ловит отчёт портала «Потенциальное мошенничество ПЛ».'},
+final:{h:'Шаг 12. Финал',g:'10 наклеек: +200 баллов и набор «Правый руль» в окне по коду. Карточка машины для сторис, анонс зимнего сезона.',m:'Физический приз даёт ещё один визит, карточка для сторис приводит друзей.',c:['Сторис: «Я собрал Правый руль. Твоя очередь, водитель»'],t:'Код набора одноразовый, бариста отмечает выдачу.'}};
+function note(k){const n=NOTES[k];if(!n)return;const i=STEPS.findIndex(s=>s[0]===k);
+ $('steps').innerHTML=STEPS.map((s,j)=>`<span class="${j===i?'on':j<i?'done':''}">${j}. ${s[1]}</span>`).join('');
+ $('pan').innerHTML=`<h2>${n.h}</h2><h4>Что видит гость</h4><p>${n.g}</p><h4>Механика и зачем</h4><p>${n.m}</p><h4>Коммуникация</h4>${n.c.map(c=>`<div class="quote">${c}</div>`).join('')}${n.t&&n.t!=='—'?`<h4>Как устроено</h4><p>${n.t}</p>`:''}`}
+/* ---------- audio ---------- */
+let ctx=null,master=null,mus=null,seq=null;
+function A(){if(!ctx){ctx=new (window.AudioContext||window.webkitAudioContext)();master=ctx.createGain();master.gain.value=.5;master.connect(ctx.destination);mus=ctx.createGain();mus.gain.value=.5;mus.connect(master)}if(ctx.state==='suspended')ctx.resume();return ctx}
+function tone(type,f,t,d,p,f2,dest){const c=A(),o=c.createOscillator(),g=c.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(p,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(dest||master);o.start(t);o.stop(t+d+.05)}
+function noise(t,d,p,ft,fq,dest){const c=A(),n=Math.floor(c.sampleRate*d),b=c.createBuffer(1,n,c.sampleRate),x=b.getChannelData(0);for(let i=0;i<n;i++)x[i]=Math.random()*2-1;const s=c.createBufferSource();s.buffer=b;const f=c.createBiquadFilter();f.type=ft;f.frequency.value=fq;const g=c.createGain();g.gain.setValueAtTime(p,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);s.connect(f);f.connect(g);g.connect(dest||master);s.start(t);s.stop(t+d)}
+const SFX={
+ coin:t=>{tone('square',988,t,.08,.15);tone('square',1319,t+.08,.3,.15)},
+ blip:t=>tone('square',880+Math.random()*200,t,.03,.035),
+ sticker:t=>{noise(t,.06,.6,'lowpass',900);tone('sine',150,t,.15,.5,50);[523,659,784,1047].forEach((f,i)=>tone('square',f,t+.12+i*.08,.12,.12))},
+ engine:t=>{const c=A(),f=c.createBiquadFilter();f.type='lowpass';f.frequency.value=600;const g=c.createGain();g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(.25,t+.1);g.gain.exponentialRampToValueAtTime(.0001,t+1.2);f.connect(g);g.connect(master);[0,8].forEach(dt=>{const o=c.createOscillator();o.type='sawtooth';o.detune.value=dt;o.frequency.setValueAtTime(50,t);o.frequency.linearRampToValueAtTime(130,t+.7);o.frequency.linearRampToValueAtTime(80,t+1.2);o.connect(f);o.start(t);o.stop(t+1.25)})},
+ gull:t=>{[0,.28,.55].forEach(d=>tone('triangle',1300,t+d,.24,.18,760))},
+ bad:t=>{tone('square',220,t,.12,.12);tone('square',160,t+.12,.2,.12)},
+ horn:t=>{tone('square',370,t,.35,.12);tone('square',466,t,.35,.12)},
+ click:t=>{noise(t,.03,.4,'bandpass',2500);tone('square',180,t,.04,.1)},
+ push:t=>{tone('sine',1320,t,.12,.15);tone('sine',1760,t+.12,.2,.15)},
+ cash:t=>{[1319,1568,2093].forEach((f,i)=>tone('square',f,t+i*.07,.15,.12));noise(t+.25,.2,.15,'highpass',5000)},
+ win:t=>{[392,523,659,784,1047,1319].forEach((f,i)=>tone('triangle',f,t+i*.11,.2,.25));tone('square',131,t+.66,.8,.08)}};
+function sfx(k){try{const c=A();SFX[k](c.currentTime+.02)}catch(e){}}
+const ST=[
+ {name:'ВОЛНА 25',sub:'рок нулевых, кассета из бардачка',bpm:136,type:'square',lead:[69,0,72,0,76,74,72,0,69,0,67,69,0,0,64,0],bass:[45,45,0,45,48,0,48,0,43,43,0,43,40,0,40,0],q:'русский рок 2000-х'},
+ {name:'СОПКА FM',sub:'лоу-фай для пробки на Золотом',bpm:84,type:'triangle',lead:[72,0,0,69,0,65,0,0,67,0,69,0,0,0,64,0],bass:[41,0,0,0,45,0,0,0,38,0,0,0,40,0,0,0],hat:1,q:'lofi hip hop'},
+ {name:'НОЧНОЙ ЗОЛОТОЙ',sub:'синтвейв после заката',bpm:112,type:'sawtooth',lead:[57,60,64,69,57,60,64,69,55,59,62,67,55,59,62,67],bass:[33,0,33,0,33,0,33,0,31,0,31,0,31,0,31,0],q:'synthwave'}];
+const mtof=n=>440*2**((n-69)/12);let step=0,nextT=0,playing=false;
+function play(){stopMus();titleStop();const st=ST[S.st||0];const c=A();step=0;nextT=c.currentTime+.05;playing=true;seq=setInterval(()=>{const spb=60/st.bpm/4;while(nextT<c.currentTime+.12){const l=st.lead[step%16],b=st.bass[step%16];
+ if(l)tone(st.type,mtof(l),nextT,spb*1.6,st.type==='sawtooth'?.03:.045,0,mus);if(b)tone('triangle',mtof(b),nextT,spb*1.8,.09,0,mus);if(st.hat&&step%2===1)noise(nextT,.03,.04,'highpass',6000,mus);step++;nextT+=spb}},25);deckUI()}
+let tSeq=null;
+const TT={bpm:126,ch:[[45,[69,72,76,81]],[41,[65,69,72,77]],[48,[64,67,72,76]],[43,[62,67,71,74]]],
+ lead:[76,0,0,76,0,74,76,0,79,0,76,0,74,0,72,0, 72,0,0,72,0,69,72,0,74,0,72,0,69,0,0,0, 67,0,72,0,76,0,79,0,81,0,79,0,76,0,72,0, 74,0,0,74,0,76,74,0,71,0,67,0,71,0,74,0,
+  81,0,0,79,0,76,0,79,0,81,0,84,0,81,79,0, 77,0,0,76,0,72,0,76,0,77,0,79,0,77,76,0, 76,0,0,79,0,84,0,79,0,76,0,72,0,76,79,0, 79,0,0,0,74,0,0,0,71,0,74,0,79,0,83,0]};
+function titleStop(){if(tSeq){clearInterval(tSeq);tSeq=null}}
+function titlePlay(){if(S.tmute)return;titleStop();stopMus();const c=A(),spb=60/TT.bpm/4;let st=0,nt=c.currentTime+.08;
+ tSeq=setInterval(()=>{while(nt<c.currentTime+.15){const s16=st%128,bar=Math.floor(s16/16)%4,p=s16%16,[r,ar]=TT.ch[bar],intro=st<32;
+  if(p%2===0)tone('triangle',mtof(r+(p%4?12:0)),nt,spb*1.7,.12,0,mus);
+  tone('square',mtof(ar[p%4]+(intro?0:12)),nt,spb*.8,intro?.03:.016,0,mus);
+  if(!intro&&TT.lead[s16])tone('square',mtof(TT.lead[s16]),nt,spb*1.9,.05,0,mus);
+  if(p===0||p===8||(bar===3&&p===10))tone('sine',140,nt,.2,.5,42,mus);
+  if(st>=16&&(p===4||p===12)){noise(nt,.14,.14,'bandpass',1900,mus);tone('triangle',190,nt,.08,.08,110,mus)}
+  if(st>=16&&p%2===0)noise(nt,p===14?.12:.03,.035,'highpass',7000,mus);
+  st++;nt+=spb}},25)}
+function bootSndUI(){const b=$('bootSnd');if(b)b.textContent=S.tmute?'♪ ВЫКЛ':'♪ ВКЛ'}
+function stopMus(){if(seq){clearInterval(seq);seq=null}playing=false;deckUI()}
+function deckUI(){const st=ST[S.st||0];$('lcd1').textContent=playing?`♪ ${st.name} · ${st.sub.toUpperCase()} ♪`:'РАДИО ВЫКЛ · ЖМИ ▶';$('lcd').classList.toggle('play',playing);$('cas').classList.toggle('spin',playing);$('lcdSt').textContent=playing?'♪ '+st.name:'♪ выкл';$('lcdPts').textContent=wallet()+' Б'}
+
+/* ---------- pixel helpers ---------- */
+const KM_ICON='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACIAAAAiCAYAAAA6RwvCAAABhUlEQVR4Xu2XwW3DQAwEpcAFKL+UkBrcm18uKh2kljzdgQIKXmNF8I5L6Z4eQA9ZNm+PXPLkaXozgOvytdo1INRxTMDP5/d2jRTzUZFkC9/mpfITmZKQ38fffF8fu+CjsjIjKge0BXtb8ZkxcdlvMrYFlcAslMszQoRxyXaO535xA5/58hzJTlNIlKWIyLz3ZVqrYnYeCYM+zYnAauewqRVRzYx4AVV2pRQytOuOrHM4GxAaZTEiM3W3TSO8MRUhmYi0azytFh6BnBHVpC2yrEgj/qwIhe5AO4I/i9hDvWYYJsQEYFGeOdFkNnxLlzzCYx1wBiCk19osmH0jecSIpiMC4ZndYyHf1r5k2BTKVSrN9j6yTK+jwBaz+yhTLThrLLYkJEIZaIpQuTRnQWla/ikJUV8Ntq54+iVamEXBX3Jp/IHXe2Xw5va+glBuAFlIq139jqPugsm5vP57ZSGqOT2RQKYshDPAw+ksshA/QzzZ6Zohj3gQncRnRRhlIcaIvw9vMv4B/gkQxC68bs8AAAAASUVORK5CYII=';const KM_LOCK_W='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAJ0AAAA6CAYAAACqP1uAAAADLUlEQVR42u1dy3LEIAxDGf7/l9VjOzvbBAw2hkhXdtNsIvyQbQqSRRAicekRCCKdINIJgkgniHSCINIJIp0gfKI6X/+vCAg9bsGbdFKd+54NOtblXoUpm5GN67J0L7A6nn8LD2TCiR7D09IhuUvgg1Xxftl4IDhOjYXrIouCpC7u2+ci7hWD60eRbpQoGQPilt/EBcRT9vqFMD0Pn0l3bOsmQodFnGnBe8hu/bvLPQ5u+ul6rRQfPssvLxQLXSocXTQMn+XEa43e7zJL15I5WdwnHYkwK4YajQk/N9SsLJTGGJRJYtdHS3dnjjlph5VFcgUcr8NGK/UUT8LoSe6EZmRwt9egzIDJhCsH6FII+C3YOcOtjq6JJU/8dZLsA+NzRpbNXQNd30hcI9minSxojJ+XWcoaEGPh9LJOMpfeW2Y7qiKBZNfCR1EdHVYFm5Cs7FDZuJKWnzLcC41Jwsq4jzu8l/oyoqEzzikO2fksS/2fhHWnEfZ8bztLxzK3U4OLXNOINIGgzJWGe+ZKheAKbBfKFhPBaf1pzXPTeKwtqUhkcqOSTYr66bIIn4JIJ+vlkIjhFEG9Lqo5wvhQ+TLijkogKYl3JS6IsyOQb2225KGJ0VYNFFdwFwQaLRQdOzr4gm4XZPYCdaNWIBiK2EX12PK6EcTWIeNeN8aPWBCTrZjIfJClY8kzFG1t7V49IMOOEh0a1xg54FM3dBlZxgNplDcivneXvXLR/W95lgluYrwRLcsjyWDZ26273n/mU5vQmFzQqbcOhm5bThjRZEftdoYeZ5GwMKINXoEzpq1nm+CflJ/OXbDsPOZhdgdK69kmEd7DVYi/nMs26KhQ9HZncLCzF86Nlxw4WaBsJDB3C+h1UfPhiHXIchDPW2WV4QGfyM5hGs4JiZi9YPB4ZXm7EK3jX3+JB4cJ/5NINc3DRByKiA2K6HDeaHCqzGzZXFAXvNhTXROLLdnihtZuKFS6AsjFnTogDFkvB6bKdj9F3WSZr0CrxgkyR6bB7WJoKeod6MGE+5h55GzLwFLoYI46fYUUOp3IJeiflwginSDSCYJIJ4h0giDSCSKdIDzjB/+lFJp7ERsaAAAAAElFTkSuQmCC';const KM_LOCK_R='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAJ0AAAA6CAYAAACqP1uAAAAFHUlEQVR4Xu2c220VQQyGE0QB4Y0SqIEOKIoniqIDaqCEvJEOghzJkeP4Nl57Lyf+JIRgdmZv//k99sw5d3fDMAzDMAzDMAzDMAwD477ziXx/+PqM4/95emw913Ad2oQAgvt5//D6JH49P43whhc+dzwHLrjhLb+/fHuNAMiPf39fDcBrvzqfrn4DV0MSFID/77XfAi1OdyX2dBV+LnA3TWSA135VWpwOkgaYw8EfCoRdmlwcCbxsy1UsMVSA4ZSGVYrXfmVMp9uSfYLwaP83ScXD3fOR2WxUUHCcJopKvHN47VdDFd277HNBKCg2KjTk6CyWCk57mfSYvYT3kRBLJlr2aQlGczUK7Q/H7+12EcFR8HjLaVbG9I6V5nyaGL2xqvtVskl0ltD4fA5dD/8f/s2P6RThyguN4CUAknglUNDaeFzwK+ddvYa9UD9JktuhU3nhE0ABWcdyOkNv1hkkrBePRMWyIrrMeYFsvy5U0QHSqgLA52rUsahbZYrEXcKrEp03jtXu9aUC8URrtWuFZmmaELmmapbqdJrYpLCYERwKGpIWeqOdYbcaWlvrSkIk8VypprckOkBzNUpWcMg7cS9kzp0c4QoczwE1sv06WBLdltAHfaUSSoSXpOMkwjsab36mhdaVft2YontZWSChLhPm0BlxrKzwBh0p3AJeyNX6deM6XUZoVKyZ/pwtDotk5lqROt0RZMWS7VdNy9orAGLDpTBccz2Ty3nhRmrXQhflyHmfd08a2X5ZzJJJlsjqxAoVToesPuAtE/BoWUMSrVfewPAJf3uFb63d69dFqehWCsGrHCE8LRxFhOuJxhvba9eo7tdBmei2lkk8KkXnuZ724jheCJbw5oleu+RsiHfd0aW2bkpE1y04pEN4w/642eueaJsEhtvicNFZ67bSo5Z2HleUZc5KJNxqYdwLt0dRIjpeRPZKI1RofMuThTbura5WaHMwD+zXtfa7lbI6HdblvAui8zJNRN4ckX//AsaRHJACL2D1JWb6nI3Ve96DMtEh+KUcDgoFQ6F03EoRmfePCA+IvoTocWeEhtUzhtiS8BqFz71WwjLdcQx4bvjROaPYkBbRSYv7uFOEi0ELsdG5HRVjdDeKN9e5sstdgRbRaWQEhljfLPPmcxKa8FYFl11r7e5nfbB4WyZDzl4/sKvotsL35GnuuQeSOCMvb49+VvZK2/hz6rx+Snki0QUvHPOwCqyuWHABSILQXNK6T20cb3yvfS+6r7/F6Som+TxxkMjuRo7srfM2QAIrO1D4i9T6WmEx08cjsl0L8MKp5a6ccqfTvrrIa2satLRCyyIQSq054arLaaFFEhMHXpSUHUYzRquvtQtYfWhJ+LkiAozeo0Wp01HBvcsq2Y/pUKwv+2jb3Lf+4CJ3O7yeioeKzoBjeS5Rfe5qrLBvtWmUio7DBZP9bRNaz+NiA45Ye8087FvAu+/Ih7ZVdNT5pJ+VWAGFtfWLQhQ+b4s8MHSxlWu/daLPDWkT3ZaanEW1q6Hwog/OC5WeE1yR7Idz9/Aq7SQBusS4hajgPDTBRbJlT8xXwMq8KW1Oh3MtXC2IlECuzIrD0SLsSr8jkRIvKVGKUFoy4SUOrXyCbC1zHAEvK4BoIsKR3FTqJx13VqL3zikVHbqb5GpYZ6MJRfX8LELFS43U0qRjtPoeILV51xq5Do3M2Nb14z1E3kHooAzWqsQVHW6oo010gLb74wiHG4ZhGIZhGIZhGIZhGIYT8x8P0Z/6COPFwAAAAABJRU5ErkJggg==';
+const R=(x,y,w,h,c)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${c}"/>`;
+const CARS=[
+ {id:'sedan',name:'Седан-дрифтер',a:['....cccccc......','...cwwwwwwc.....','..cccccccccccc..','lcccccccccccccch','cccccccccccccccc','.kk........kk...','.kk........kk...']},
+ {id:'van',name:'Микрик для всех',a:['..cccccccccc....','.cwwwcwwwcwwc...','.cccccccccccccc.','lccccccccccccccc','cccccccccccccccc','.kk........kk...','.kk........kk...']},
+ {id:'kei',name:'Кей-кар малыш',a:['...cccccc.......','..cwwwwwwc......','..ccccccccccc...','lcccccccccccch..','ccccccccccccc...','.kk......kk.....','.kk......kk.....']},
+ {id:'jeep',name:'Джип-сопкоход',a:['...cccccccc.....','..cwwwccwwwc....','..cccccccccccc..','lcccccccccccccch','cccccccccccccccc','ckkccccccccckkcc','.kk........kk...']}];
+const COLS=['#e8483a','#f4ecd8','#3a8dde','#ffd23f'];
+function car(x,y,s,model,col){const m=CARS.find(c=>c.id===model)||CARS[0];const P={c:col,w:'#bfe6ff',k:'#141414',l:'#ff3b3b',h:'#ffe066'};let o='';
+ m.a.forEach((r,j)=>[...r].forEach((ch,i)=>{if(ch!=='.')o+=R(x+i*s,y+j*s,s,s,P[ch])}));return o}
+/* sticker icons 7x7 */
+const ICO=[
+ ['xxxxxxx','x.....x','x.x.x.x','x.....x','xxxxxxx','.......','.......'],
+ ['.......','.xxxxx.','.x...xx','.x...xx','.xxxxx.','..xxx..','.......'],
+ ['.xx....','x..x...','.xx.xxx','....x.x','....x..','.......','.......'],
+ ['x......','.x.....','..x....','.xxx...','.xxxx..','.xxx...','...x...'],
+ ['.x...x.','xxx.xxx','.x...x.','xxxxxxx','.x...x.','.x...x.','.......'],
+ ['.xxxxx.','xx...xx','x.....x','x.....x','x.....x','x.....x','.......'],
+ ['.......','..xxx..','.xxxxx.','.xxxxx.','xxxxxxx','.......','x.x.x.x'],
+ ['...x...','..xxx..','...x...','..x.x..','..xxx..','..x.x..','.xxxxx.'],
+ ['.......','xx.....','xxx....','xxxx..x','xxxxx.x','xxxxxxx','.......'],
+ ['...x...','...x...','xxxxxxx','.xxxxx.','..xxx..','.xx.xx.','x.....x']];
+const STK=['#ffd23f','#7cf0ff','#ffb31a','#ff8ee6','#ff6b4a','#b28dff','#ff9f1c','#ffffff','#4cd964','#e71d36'];
+function badge(i,x,y,s,on,rot){const c=on?STK[i]:'#2c3e66';let o=`<g transform="translate(${x} ${y}) rotate(${rot||0} ${4.5*s} ${4.5*s})">`+R(0,0,9*s,9*s,'#000')+R(s*.6,s*.6,7.8*s,7.8*s,c);
+ if(on&&i===0){o+=R(s*.6,s*.6,7.8*s,7.8*s,'#ffffff')+`<image href="${KM_ICON}" x="${s*.7}" y="${s*.7}" width="${7.6*s}" height="${7.6*s}" style="image-rendering:pixelated"/>`;return o+'</g>'}
+ if(on)ICO[i].forEach((r,j)=>[...r].forEach((ch,k)=>{if(ch==='x')o+=R(s+k*s,s+j*s,s,s,i===9||i===4?'#fff':'#111')}));else o+=R(3.5*s,3.5*s,2*s,2*s,'#4a5a80');return o+'</g>'}
+
+ICO.push(['..xxx..','.xxxxx.','xxxxxxx','.......','.x...x.','xxx.xxx','.......']);STK.push('#d4af37');
+/* ---------- data ---------- */
+const NPC={gosha:'Чайка Гоша',lena:'Бариста Лена',sanya:'Перегонщик Саня',vag:'Вагоновожатая',valya:'Бабушка Валя',sax:'Саксофонист с набережной',petr:'Смотритель Петрович',mih:'Рыбак Михалыч',cap:'Капитан Фуражкин',liza:'Лиза, шеф-бариста Кофемашины'};
+const LIZA='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAoCAIAAAADnC86AAAEMElEQVR4XsWWX0hTcRTHj1m+bfm06CemjqVlyPQuiL0sjBb4YIpKFEhQSEhKTJJeyqSsiDC2REJiWEmQhH/CImGOyvVn+HJlhNZsbFNLKnpY88H++BB3Z/326967e++M8MsY9/7+fc45v/M795fVORaF9dCG9YAKWjfwRupxLbcFnx/yn0VhYLsmHFbZINldfoVZ0q6szrEoXZeKsmlXi82Ivc5jZllw2+0Atttdfi0LpjxWUIvNiLz8UtPibIg+4Cv+U4PaHNZaX1hpuYQEj5UHTTiszmNmiqQStbCvbbcD0siLpAJGqqr5UqmylbJ6zVRMhXRpiNJ0nPJLTWtwWllpQz3hsDZXFgFASaEeAMz1Z3ChwPA1VSPyS03eJzwA9D2LpNtsTR6zohYoCDNfWfJgdLekUI/urkE4t7myKN1OZ+yxllBrkaYCEihqNgM8uH4OVzx0+pJoabZrgI+bI32qbBUwlgVhIe7M98pkfg3w8aNcagsG+Dj86RLSUAMVQA1M0wRhXEMrP9Q7wMcFGCO2C8uNtNKJJL/Hdpe/71lENJRraCXFyfFHOT394TBSvIFraKVT0GKF46Rpj1H8UK/Czj2+0gOQCLs2ZQBWWFTUVVBRNz89ggawx4ktJpqSCwAO5n7JNQqFMzrpLdy7HwBi4VCu0RSd9NoAsAUb5/94vKt9zNOefJkJChvXVidcIhCvAmZr0M9p4StbuHc/snONplg4hMjopJfoEzeFzcIfuouwnpO1NPbOkeeIt7v8GRSQnApjToXR03GL+ocxAIA5bxh7U/tbfQOpBYaELQmhEc6R5xMOawZ7jDrQdcLTcQsAqofuA8CjhiPYyKbU9lPD7yMfsGX+yzcAKDBsxgcqrR57Ru/QOQe6TpTvtixe7V682l2+28JScdj7nnqWQfFrAQNTMmPhkKHGomtuMtRYDDWWWDj5LaKFEwB8L14BwKmbD1kYvmJXZqGeGvftqbJhWkE49COxKu701LiPZdhiD3wvhAaWjchR51m7y68EDkaT1YB+HAkhi4HELdOcupNgCyFkfjaJxolbwN3h/dTbDa3tya/LqPOs1uMkVXx5Wa/Tzbyc1ut0+Iz/MkP/FjpK2zILdUbq8H4CgLzsFdbR/wvue5vDmih77cpyv/6azo/+xjLscg8PNtUfvnv5QrqRVFurqjcuvQWAfU0XP35cyMteOX7vjews9XPs4fltRcXu4UEF6tLSEkCKCgBP3eeVrZQH9zeW9TeWeXjewwu3VFbIEIkQQn2lxzo47gZIhU0kmVAjUrr6QmRu07ugrB9bq6qFmpAIMv1wAcAq2SkUVI6TBlzscTqqrETeI4aWFPrq4XmaLlR/gZWpm94Ff+0oYS0ghIgMojD6gJKyU+B/8ZXVKtkposqyk2CNVOq01FctYv1WP05atBCZ0zKM1W9SWudU+VCvVAAAAABJRU5ErkJggg==';
+const BISTRO={addr:'Владивосток, улица Адмирала Фокина, 10б',lines:['Привет! Я Лиза, шеф-бариста Кофемашины. Это я придумываю, чем поить всю сеть, а в бистро на Фокина живут мои авторские напитки.','Мы запустили новое меню завтраков: красивые, как открытка, и сытные, как у бабушки Вали.','Любишь чёрный? Возьми мой авторский фильтр-кофе. Это кофе без давления: горячую воду медленно проливают через бумажный фильтр, почти как чай заваривают.','Если эспрессо кричит, то фильтр-кофе разговаривает. Горечи почти нет, зато слышно ягоды, орехи или шоколад, смотря какое зерно. Попробуешь и удивишься, что это вообще кофе.','Ты модник? Тогда авторский молочный: в кадре красиво, в жизни вкусно.']};
+const PHOTO='Фото со стаканом или продуктом Кофемашины на фоне места. Самые оригинальные наградим сертификатом: голосуем в нашем ТГ-канале';
+const L=[
+ {id:'caf',name:'Автокафе',x:14,y:6,scene:'cafe',npc:'lena',talk:['О, праворульный! Добро пожаловать.','Окно выдачи у нас слева, так что праворульным приходится тянуться через пассажира. Не стесняйся, тут все так делают.','Мы даже придумали под это мини-игру. Но сначала кофе: новинка сезона ждёт.'],tasks:[
+  {id:'c1',type:'code',title:'Возьми новинку сезона',sub:'Код со стакана'},
+  {id:'c2',type:'mini',skin:'window',title:'Окно для праворульного',sub:'Мини-игра: дотянись до стакана'},
+  {id:'c3',type:'feedback',title:'Оцени новинку',sub:'20 секунд, честно'}]},
+ {id:'grn',name:'Зелёный угол',x:19,y:9,scene:'market',npc:'sanya',talk:['Здорово, земляк! Я Саня, перегонщик.','В нулевые сюда за японкой ехали со всей страны. Купил, сел и погнал её через всю Россию: кассета, карта из бардачка и термос.','Вот это был роуд-трип! Отметься, и проверим, знаешь ли ты главную правду Владика.'],tasks:[
+  {id:'g2',type:'checkin',title:'Заедь на Зелёный угол',sub:'Чекин по геолокации'},
+  {id:'g1',type:'quiz',title:'Правда о правом руле',sub:'Загадка',q:'Какая примерно доля праворульных машин на Дальнем Востоке?',opts:['Около 25%','Около половины','Около 75%'],ok:2,hint:'Подсказка: посмотри в окно.'}]},
+ {id:'orl',name:'Орлиное гнездо',x:16,y:14,lab:[0,-30,'middle'],scene:'funi',npc:'vag',talk:['Проходите, не толпитесь!','Мой вагончик ходит вверх-вниз с 1962 года. Пробок нет, правого руля тоже, разворачиваться не надо.','Раз в год, обычно в июне, он уходит в отпуск на ремонт. Имеет право: стаж за шестьдесят лет. Попал на отпуск, поднимайся по лестнице, это бесплатный фитнес.','Наверху весь Золотой Рог как на ладони.'],tasks:[
+  {id:'o1',type:'checkin',title:'Поднимись на смотровую',sub:'Чекин по геолокации'},
+  {id:'o2',type:'quiz',title:'Возраст фуникулёра',sub:'Загадка',q:'В каком году запустили владивостокский фуникулёр?',opts:['1912','1962','1999'],ok:1,hint:'Подсказка: Гагарин уже слетал.'}]},
+ {id:'zol',name:'Золотой мост',x:14,y:18,lab:[15,-8,'start'],scene:'bridge',npc:'gosha',night:true,talk:['Заметил? Пока ехал, стемнело. У Золотого Рога так всегда: город включает огни, как гирлянду на сопках.','Мост светится, корабли в бухте мигают, а радио само переключилось на «Ночной Золотой». Владик ночью вообще другой город.','Только в шесть вечера мост превращается в парковку с видом на море. Это не баг, это фича. Переживи пробку и сделай ночной кадр: мост, огни и стакан кофе.'],tasks:[
+  {id:'z0',type:'checkin',title:'Отметься у моста',sub:'Чекин по геолокации'},
+  {id:'zt',type:'traffic',title:'Пробка на Золотом',sub:'Мини-игра: перестраивайся и не пролей кофе'},
+  {id:'z1',type:'photo',title:'Ночной мост и кофе в кадре',sub:'Фото со стаканом или продуктом'},
+  {id:'z2',type:'quiz',title:'Откуда название',sub:'Загадка',q:'В честь чего назвали бухту Золотой Рог?',opts:['В честь залива в Константинополе','Из-за золота в сопках','В честь рога чайки Гоши'],ok:0,hint:'Подсказка: у чаек нет рогов.'}]},
+ {id:'mil',name:'Миллионка',x:10,y:14,lab:[4,22,'end'],scene:'arch',npc:'valya',talk:['Ой, внучок, заходи. Сто лет назад тут был китайский квартал: лавки, переходы, дворы один в другой.','Только по дворам на голодный желудок не ходят. На Фокина, прямо в Миллионке, бистро Кофемашины открыли, там теперь завтраки такие, что я бы сама в сторис выложила.','Сначала поешь, потом найдёшь арку с моим котом. Он кофе тоже уважает, но ему не наливай.','А раньше мы всем двором на субботник выходили, и никто не спрашивал, чья бумажка. Двор общий, значит и бумажка общая.'],tasks:[
+  {id:'mb',type:'bistro',title:'Завтрак в бистро на Фокина, 10б',sub:'Код с чека бистро'},
+  {id:'mc',type:'checkin',title:'Зайди во дворы',sub:'Чекин по геолокации'},
+  {id:'m2',type:'photo',title:'Тайный дворик',sub:'Фото со стаканом или продуктом'},
+  {id:'m1',type:'quiz',title:'Чем была Миллионка',sub:'Загадка',q:'Чем был квартал Миллионка в начале XX века?',opts:['Складом запчастей для японок','Китайским кварталом с лабиринтом дворов','Резиденцией Деда Мороза'],ok:1,hint:'Подсказка: японок тогда ещё не возили.'}]},
+ {id:'spo',name:'Набережная',x:7,y:13,lab:[-15,-9,'end'],scene:'sunset',npc:'sax',talk:['Добрый вечер. Я тут играю каждый закат.','Закат по расписанию, а кофе по желанию. Рекомендую оба.','Солнце садится прямо в Амурский залив. Поймай момент.'],tasks:[
+  {id:'sp0',type:'checkin',title:'Приди на набережную',sub:'Чекин по геолокации'},
+  {id:'s1',type:'mini',skin:'sunset',title:'Поймай закат',sub:'Мини-игра: кадр в нужный момент'},
+  {id:'s2',type:'code',title:'Кофе на закат',sub:'Код со стакана'}]},
+ {id:'may',name:'Маяк',x:4,y:24,scene:'light',npc:'petr',talk:['Кто идёт? А, водитель.','Свет зажигаю я. А кофе ты привезёшь?','Маяк стоит тут с 1876 года. Дождись отлива, а то кроссовки промочишь.'],tasks:[
+  {id:'l1',type:'checkin',title:'Дойди до маяка',sub:'Чекин по геолокации'},
+  {id:'l2',type:'quiz',title:'Сколько лет маяку',sub:'Загадка',q:'Когда построили Токаревский маяк?',opts:['В 1876 году','В 1976 году','Он был всегда'],ok:0,hint:'Подсказка: Петрович сам проговорился.'}]},
+ {id:'rus',name:'Русский мост',x:14,y:25,scene:'cable',npc:'gosha',talk:['Держись крепче, тут ветрено.','Если пилонов не видно, значит туман. Если и моста не видно, значит ты уже на Русском.'],tasks:[
+  {id:'r1',type:'checkin',title:'Проедь по мосту',sub:'Чекин на смотровой'},
+  {id:'r2',type:'quiz',title:'Длина пролёта',sub:'Загадка',q:'Какая длина центрального пролёта Русского моста?',opts:['560 метров','1104 метра','Три чайки и ещё немного'],ok:1,hint:'Подсказка: больше километра.'}]},
+ {id:'tob',name:'Мыс Тобизина',x:20,y:31,scene:'cliff',npc:'mih',talk:['Тихо, рыбу распугаешь.','Дальше только Японское море. Ветер такой, что кофе остывает вдвое быстрее, так что пей сразу.','Но кадр тут лучший во всём крае. А потом садись рядом: удочка свободная, посмотрим, что ты за рыбак.','Только смотри: если вытащишь пакет вместо камбалы, в море не кидай. Забирай с собой, я так каждый раз делаю.'],tasks:[
+  {id:'t2',type:'checkin',title:'Ты на мысе',sub:'Чекин по геолокации'},
+  {id:'t1',type:'photo',title:'Край земли',sub:'Фото со стаканом или продуктом'},
+  {id:'t3',type:'fish',title:'Рыбалка с Михалычем',sub:'Мини-игра: подсекай, когда клюёт'}]},
+ {id:'gls',name:'Стеклянная',x:21,y:13,scene:'glass',npc:'gosha',talk:['Добро пожаловать на самый блестящий пляж Владика!','Когда-то тут была свалка. Море полвека катало бутылки и фарфор и отшлифовало их в цветную гальку. Получился пляж-леденец.','Чайки стекляшки не таскают. А вот люди таскают, и пляж понемногу тускнеет. Так что правило простое: смотри, фоткай, но не уноси.'],tasks:[
+  {id:'b0',type:'checkin',title:'Спустись к стеклянному пляжу',sub:'Чекин по геолокации'},
+  {id:'b1',type:'glass',title:'Найди 5 стекляшек',sub:'Мини-игра · бонус +20 Б'}]},
+ {id:'fort',name:'Форт №7',x:19,y:3,scene:'fort',npc:'cap',secret:true,talk:['Ох, долго же ты ехал. Фортом его зовут, а это вход в подземелье Владивостокской крепости.'],tasks:[
+  {id:'f1',type:'checkin',title:'Спустись в форт',sub:'Чекин по геолокации'},
+  {id:'f2',type:'photo',title:'Кофе в подземелье',sub:'Фото со стаканом или продуктом'},
+  {id:'f3',type:'quiz',title:'Пароль капитана',sub:'Загадка',q:'Какой пароль у Капитана Фуражкина?',opts:['Кофе без сахара','Отставить туман','Сопки, туман и правый руль'],ok:2,hint:'Подсказка: Гоша повторял это с самого начала.'}]}];
+const SIGHTS=[
+ {id:'sub',name:'С-56',full:'Подводная лодка С-56',x:13,y:16,lab:[12,3,'start'],scene:'sub',fact:'Стоит на Корабельной набережной с 1975 года. В войну лодка ушла с Тихого океана на Северный флот через Панамский канал, а теперь внутри музей.'},
+ {id:'vok',name:'Вокзал 9288',full:'Вокзал и стела «9288»',x:8,y:18,lab:[-15,-9,'end'],scene:'vok',fact:'Вокзал открыли в 1912 году. На перроне стела «9288»: столько километров по железной дороге до Москвы. Неделя в поезде или одна открытка.'},
+ {id:'oce',name:'Океанариум',full:'Приморский океанариум',x:10,y:27,scene:'oce',fact:'Открыт в 2016 году на острове Русском. Главный корпус похож на ракушку, внутри около 500 видов морских обитателей.'},
+ {id:'pal',name:'Паллада',full:'Парусник «Паллада»',x:12,y:16,sx:12,sy:18,ship:true,scene:'pal',fact:'Трёхмачтовый учебный парусник, спущен на воду в 1989 году. Порт приписки Владивосток: у причала в Золотом Роге его видел каждый. На «Палладе» проходят первую морскую практику курсанты Дальрыбвтуза.'},
+ {id:'sha',name:'Шамора',full:'Пляж Шамора, бухта Лазурная',x:21,y:5,scene:'sha',fact:'Самый большой пляж Владивостока, на Уссурийском заливе, в 30 км от центра. Летом тут весь город, а «Мумий Тролль» назвал в честь Шаморы альбом.'}];
+const place=id=>L.find(l=>l.id===id)||SIGHTS.find(l=>l.id===id);
+const ALL=L.flatMap(l=>l.tasks.map(t=>({...t,loc:l.id})));
+const WARM={id:'warm',type:'code',title:'Согрейся: горячий напиток',sub:'Бонус в снегопад · код со стакана'};ALL.push(WARM);
+const ACH=[
+ {n:'25 RUS',r:['m0'],d:'Миссия 0'},
+ {n:'Свой в окне',r:['c1','c2','c3'],d:'Автокафе'},
+ {n:'Перегонщик',r:['g2','g1'],d:'Зелёный угол'},
+ {n:'Над городом',r:['o1','o2'],d:'Орлиное гнездо'},
+ {n:'Мостовик',r:['z0','z1','r1'],d:'Золотой и Русский'},
+ {n:'Дворы',r:['mb','mc','m2','m1'],d:'Миллионка и бистро'},
+ {n:'Закатный',r:['sp0','s1','s2'],d:'Набережная'},
+ {n:'Смотритель',r:['l1','l2'],d:'Маяк'},
+ {n:'Край земли',r:['t2','t1','t3'],d:'Мыс Тобизина'},
+ {n:'Знаток края',r:['g1','o2','z2','m1','l2','r2'],d:'Все загадки'}];
+const SECRET={n:'Хранитель форта',r:['f1','f2','f3'],d:'Секретный форт'};
+const CAPLINES=['Ого! Нашёл-таки! Глазастый, ишь какой. Сто с лишним лет сторожу ходы Владивостокской крепости, а ко мне никто не заезжает.','Я Капитан Фуражкин. Фуражка казённая, усы свои.','Форт открою, но шпионов не пускаю. Собери шесть наклеек и посигналь мне трижды, как положено в крепости. Тогда поверю.'];
+/* ---------- state ---------- */
+const KEY='km_pr_v3';let S;
+const fresh=()=>({done:{},car:'sedan',col:COLS[0],nick:'',st:0,pos:'caf',pushed:false,m0s:1,linked:false,phone:'',sent:0,hist:[],coach:false,src:'qr',stage:'touch',red:false,email:false,emailAsked:false,fortOpen:false,gullDone:false,gullPts:0,snow:false,cards:{}});
+try{S=Object.assign(fresh(),JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){S=fresh()}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const got=a=>a.r.every(t=>S.done[t]);
+const nStk=()=>ACH.filter(got).length;
+const PALB=50,albumFull=()=>Object.keys(S.cards||{}).length>=SIGHTS.length;
+const earned=()=>(S.done.m0?P0:0)+Math.max(0,nStk()-(S.done.m0?1:0))*PS+(nStk()>=10?PFIN:0)+(S.email?20:0)+(got(SECRET)?100:0)+(S.gullPts||0)+(S.done.warm?60:0)+(S.done.b1?20:0)+(albumFull()?PALB:0);
+const wallet=()=>earned()-S.sent;
+const nextThr=()=>THR.find(t=>t>nStk());
+/* ---------- navigation ---------- */
+function show(id,nk){document.querySelectorAll('.scr').forEach(s=>s.classList.toggle('on',s.id==='s-'+id));note(nk||id);S.stage=id;save();
+ $('S').classList.toggle('deckon',['map','loc','stk','pts'].includes(id));document.querySelectorAll('.key[data-k]').forEach(k=>k.classList.toggle('on',k.dataset.k===id||(id==='loc'&&k.dataset.k==='map')));
+ if(id==='boot'){drawBoot();bootSndUI();titlePlay()}else titleStop();if(id==='map')drawMap();if(id==='stk')drawStk();if(id==='pts')drawPts();if(id==='m0')drawM0();deckUI()}
+let tt;function toast(h,ms){$('toast').innerHTML=h;$('toast').classList.add('on');clearTimeout(tt);tt=setTimeout(()=>$('toast').classList.remove('on'),ms||2600)}
+
+/* ---------- scenes ---------- */
+function scene(w,h){let o='';const sky=['#2a2050','#b8327a','#ff9f5a'];const hz=Math.round(h*.55);
+ for(let i=0;i<3;i++)o+=R(0,Math.round(i*hz/3),w,Math.ceil(hz/3)+1,sky[i]);o+=R(w*.62,hz-16,14,14,'#ffd23f');
+ o+=R(0,hz,w,h-hz,'#1f4f8a');for(let i=0;i<14;i++)o+=R((i*37)%w,hz+4+(i*13)%(h-hz-6),6,1,'#7cb4e8');return o}
+let bootRaf=0,bootT0=0;
+function bootFrame(now){if(S.stage!=='boot'){bootRaf=0;return}bootRaf=requestAnimationFrame(bootFrame);if(now-(bootFrame.l||0)<66)return;bootFrame.l=now;if(!bootT0)bootT0=now;$('bootArt').innerHTML=bootArt((now-bootT0)/1000)}
+function bootArt(t){const W=120,hz=82,m=(a,n)=>((a%n)+n)%n;let o='';
+ ['#2a2050','#b8327a','#ff9f5a'].forEach((c,i)=>o+=R(0,Math.round(i*hz/3),W,Math.ceil(hz/3)+1,c));
+ [[8,4],[23,11],[37,3],[52,15],[66,7],[81,2],[95,12],[109,5],[15,20],[103,22],[44,23],[72,18]].forEach(([x,y],i)=>{if((i+Math.floor(t*3))%5)o+=R(x,y,1,1,i%3?'#fff2c0':'#ffffff')});
+ o+=R(74,hz-16,14,14,'#ffd23f');o+=R(74,hz-7,14,1,'#ff9f5a')+R(74,hz-4,14,2,'#ff9f5a');
+ const hs=[3,5,8,6,4,7,10,8,5,3,4,6,9,7,4,5,3,6,8,5];for(let k=-1;k<31;k++){const x=k*4-m(t*2,4),h=hs[m(k+Math.floor(t*2/4),20)];o+=R(x,hz-h,4,h,'#5a2457');if(h>6&&(k+Math.floor(t*2))%3===0)o+=R(x+1,hz-h+3,1,1,'#ffd27a')}
+ o+=R(0,hz,W,150-hz,'#1f4f8a');for(let i=0;i<14;i++){const x=m((i*37)-t*(3+i%3),W+6)-6;if((i+Math.floor(t*4))%6)o+=R(x,hz+4+(i*13)%14,6,1,'#7cb4e8')}
+ o+=R(0,96,W,6,'#0b0b18');const off=m(t*6,140);[0,70].forEach(b=>{const x=m(22+b-off,140)-10;if(x>-14&&x<W+14){for(let y=40;y<96;y+=2){const d=Math.round((96-y)/7);o+=R(x-d,y,2,2,'#0b0b18')+R(x+d,y,2,2,'#0b0b18')}if(Math.floor(t*1.5)%2===0)o+=R(x-8,38,2,2,'#ff3b3b')+R(x+8,38,2,2,'#ff3b3b')}});
+ const gp=m(t,9);if(gp<6){const gx=W+8-gp*24,gy=32+Math.round(Math.sin(t*2)*3),up=Math.floor(t*6)%2;(up?['1...1','.111.']:['.111.','1...1']).forEach((r,j)=>[...r].forEach((c,i2)=>{if(c==='1')o+=R(Math.round(gx)+i2*2,gy+j*2,2,2,'#ffffff')}))}
+ o+=R(0,102,W,48,'#1b1b2e');for(let x=4-m(t*44,14);x<W;x+=14)o+=R(x,124,7,2,'#ffd23f');
+ for(let k=0;k<3;k++){const a=m(t*2.2+k/3,1);o+=R(Math.round(37-a*22),Math.round(118-a*6),a<.5?3:2,a<.5?3:2,a<.6?'#8a8aa0':'#55556a')}
+ const bob=Math.floor(t*(126/60))%2;o+=car(40,108-bob,2.4,S.car,S.col);return o}
+function drawBoot(){$('kmTitle').src=KM_LOCK_W;const sh=$('bShine');if(sh){sh.style.webkitMaskImage=sh.style.maskImage=`url(${KM_LOCK_W})`}$('bootArt').innerHTML=bootArt(0);if(!bootRaf&&!matchMedia('(prefers-reduced-motion: reduce)').matches)bootRaf=requestAnimationFrame(bootFrame)}
+function drawIntroArt(){let o=scene(120,150);o+=R(0,100,120,50,'#1f4f8a');
+ const g=['....ww......','...wwww.....','wwwwwwwwkw..','.wwwwwwwwwyy','..wwwwwww...','...gg.gg....'];
+ g.forEach((r,j)=>[...r].forEach((c,i)=>{if(c!=='.')o+=R(36+i*4,52+j*4,4,4,{w:'#ffffff',k:'#111',y:'#ffb31a',g:'#ffb31a'}[c])}));o+=R(30,76,60,6,'#7a5a3a');$('introArt').innerHTML=o}
+
+/* ---------- dialog ---------- */
+const SEAGULL=['....ww......','...wwww.....','wwwwwwwwkw..','.wwwwwwwwwyy','..wwwwwww...','...gg.gg....'];
+const POR={lena:[1,'#7cf0ff'],sanya:[2,'#ffb31a'],vag:[3,'#ff8ee6'],petr:[7,'#ffffff'],valya:['cat','#b28dff'],sax:['note','#ff9f1c'],mih:['fish','#4cd964'],cap:[10,'#d4af37']};
+const EXTRA={filter:['xxxxxxx','.xxxxx.','..xxx..','...x...','.......','.xxxxx.','.xxxxx.'],cat:['x.....x','xx...xx','xxxxxxx','x.x.x.x','xxxxxxx','.xxxxx.','.......'],note:['...xxxx','...x..x','...x..x','...x..x','.xxx.xx','xxxxxxx','.xx..xx'],fish:['.......','...x...','.xxxx.x','xx.xxxx','.xxxx.x','...x...','.......']};
+function portrait(npc){if(npc==='liza')return `<img src="${LIZA}" width="160" height="160" alt="Шеф-бариста Лиза" style="image-rendering:pixelated;border-radius:14px;display:block;flex:none;width:160px;height:160px">`;if(npc==='gosha'){let o='';SEAGULL.forEach((r,j)=>[...r].forEach((c,i)=>{if(c!=='.')o+=R(i*10+6,j*10+40,10,10,{w:'#ffffff',k:'#111',y:'#ffb31a',g:'#ffb31a'}[c])}));return `<svg class="pix" viewBox="0 0 130 130" width="156" height="156">${R(0,0,130,130,'#2a5a9a')}${R(0,96,130,34,'#1f4f8a')}${o}</svg>`}
+ const[k,c]=POR[npc];const a=typeof k==='number'?ICO[k]:EXTRA[k];let o=R(0,0,9,9,c);a.forEach((r,j)=>[...r].forEach((ch,i)=>{if(ch==='x')o+=R(1+i,1+j,1,1,'#111')}));return `<svg class="pix" viewBox="0 0 9 9" width="150" height="150">${o}</svg>`}
+let storyTyping=null;
+function story(npc,lines,done,extra){const st=$('story');let i=0;$('por').innerHTML=portrait(npc);$('swho').textContent=NPC[npc];
+ function render(){const full=lines[i];let k=0;$('stxt').textContent='';$('sdots').innerHTML=lines.map((_,j)=>`<i class="${j===i?'on':''}"></i>`).join('');
+  const last=i===lines.length-1;$('sextra').innerHTML=last&&extra&&extra.html?extra.html:'';$('snext').style.display=last&&extra&&extra.hideNext?'none':'';$('snext').textContent=last?(extra&&extra.next||'К заданиям'):'Дальше';if(last&&extra&&extra.bind)extra.bind(close);
+  clearInterval(storyTyping);storyTyping=setInterval(()=>{k+=2;$('stxt').textContent=full.slice(0,k);if(k%6===0)sfx('blip');if(k>=full.length){clearInterval(storyTyping);storyTyping=null}},22)}
+ function close(){clearInterval(storyTyping);storyTyping=null;st.classList.remove('on');done&&done()}
+ $('snext').onclick=()=>{if(storyTyping){clearInterval(storyTyping);storyTyping=null;$('stxt').textContent=lines[i];return}i++;if(i<lines.length)render();else close()};
+ $('sskip').onclick=()=>{i=lines.length-1;render();clearInterval(storyTyping);storyTyping=null;$('stxt').textContent=lines[i]};
+ st.classList.add('on');render();$('snext').focus()}
+/* ---------- mission 0 ---------- */
+function drawM0(){$('m0pts').textContent=earned();const s=S.m0s;const b=$('m0body');
+ const head=`<div class="px" style="font-size:12px;line-height:1.6;color:#ffd23f;margin-bottom:4px">ПРАВА НА МАРШРУТ</div><p class="note" style="margin-top:0">Одна миссия для всех. Бонус гарантирован.</p>`;
+ const c1=s===1?`<div class="sub">Её будет видно на карте, на неё клеятся наклейки. Выбираешь один раз.</div>
+  <svg class="pix" viewBox="0 0 120 40" style="width:100%;background:#0d1730;border-radius:10px;margin-bottom:10px">${R(0,32,120,8,'#141f3a')}${car(28,6,4,S.car,S.col)}</svg>
+  <div class="choices">${CARS.map(c=>`<button class="choice ${S.car===c.id?'on':''}" data-car="${c.id}">${c.name}</button>`).join('')}</div>
+  <div style="display:flex;gap:10px;margin:12px 0">${COLS.map(c=>`<button class="sw ${S.col===c?'on':''}" data-col="${c}" style="background:${c}" aria-label="Цвет"></button>`).join('')}</div>
+  <input class="tx" id="nick" maxlength="14" placeholder="Позывной, например Сопкоход" value="${S.nick.replace(/"/g,'')}" aria-label="Позывной"><button class="btn w100" style="margin-top:12px" id="c1ok">Готово</button>`:`<div class="sub" style="margin:4px 0 0">${(CARS.find(c=>c.id===S.car)||CARS[0]).name} · ${S.nick||'Сопкоход'}</div>`;
+ const c2=s===2?`<div class="sub">${S.src==='qr'?'Код уже подставлен из QR на твоём стакане.':'Код на стакане в любом автокафе. Нет стакана? Заедь за кофе, бонус подождёт.'}</div><input class="tx" id="code0" placeholder="Код со стакана" value="${S.src==='qr'?'25RUS-7Q4K':''}" autocomplete="off"><button class="btn red w100" style="margin-top:12px" id="c2ok">Получить ${P0} баллов</button>${S.src!=='qr'?'<button class="btn ghost w100" id="c2later">Продолжу в автокафе (демо: засчитать)</button>':''}`:s>2?`<div class="sub" style="margin:4px 0 0">+${P0} баллов и наклейка «25 RUS»</div>`:'';
+ const c3=s===3?(S.src==='app'?`<div class="sub">Ты зашёл из приложения: аккаунт уже привязан.</div><button class="btn w100" id="c3app">Перевести ${wallet()} баллов</button>`:`<div class="sub">Баллы уже твои. Привяжи номер из приложения Кофемашины, и они упадут на счёт.</div><input class="tx" id="ph" inputmode="tel" placeholder="+7 900 000-00-00" value="${S.phone}" aria-label="Телефон"><div id="smsBox"></div><button class="btn w100" style="margin-top:12px" id="c3ok">Получить код из СМС</button><button class="btn ghost w100" id="c3later">Позже, пусть копятся в игре</button>`):s>3?`<div class="sub" style="margin:4px 0 0">${S.linked?'Номер привязан, баллы в приложении':'Баллы копятся в игре'}</div>`:'';
+ const card=(n,t,inner)=>`<div class="card ${s===n?'on':s>n?'done':''}"><div class="step"><span class="num">${s>n?'✓':n}</span>${t}</div>${inner}</div>`;
+ b.innerHTML=head+card(1,'Твоя машина',c1)+card(2,'Код со стакана: +'+P0+' баллов',c2)+card(3,'Баллы в приложение',c3)+(s>3?`<button class="btn red w100" id="go">Поехали</button>`:'');
+ b.querySelectorAll('[data-car]').forEach(x=>x.onclick=()=>{S.car=x.dataset.car;sfx('horn');save();drawM0()});
+ b.querySelectorAll('[data-col]').forEach(x=>x.onclick=()=>{S.col=x.dataset.col;sfx('blip');save();drawM0()});
+ if($('nick'))$('nick').oninput=e=>{S.nick=e.target.value.trim();save()};
+ if($('c1ok'))$('c1ok').onclick=()=>{if(!S.nick)S.nick='Сопкоход';S.m0s=2;save();sfx('coin');drawM0()};
+ const win0=()=>{S.done.m0=1;S.m0s=3;save();sfx('sticker');toast(`<svg class="pix" viewBox="0 0 9 9" width="30" height="30">${badge(0,0,0,1,true)}</svg><span>+${P0} баллов и наклейка «25 RUS»</span>`);drawM0();note('link')};
+ if($('c2ok'))$('c2ok').onclick=()=>{if(($('code0').value||'').trim().length>=4)win0();else{sfx('bad');$('code0').focus()}};
+ if($('c2later'))$('c2later').onclick=win0;
+ if($('c3ok'))$('c3ok').onclick=()=>{const p=$('ph').value.replace(/\D/g,'');if(p.length<10){sfx('bad');$('ph').focus();return}S.phone=$('ph').value;save();
+  $('smsBox').innerHTML=`<input class="tx" id="sms" inputmode="numeric" placeholder="Код из СМС (демо: любые 4 цифры)" style="margin-top:10px" aria-label="Код из СМС">`;$('c3ok').textContent='Привязать и перевести';$('c3ok').onclick=()=>{if(($('sms').value||'').length<4){sfx('bad');return}link()}};
+ if($('c3app'))$('c3app').onclick=link;
+ if($('c3later'))$('c3later').onclick=()=>{S.m0s=4;save();drawM0()};
+ if($('go'))$('go').onclick=()=>{show('map');if(!S.coach)setTimeout(coach,500)}}
+function link(){S.linked=true;transfer('Миссия 0');S.m0s=4;save();drawM0()}
+function transfer(why){const w=wallet();if(w<=0)return;S.sent+=w;S.hist.unshift([why,w]);save();sfx('cash');toast(`<span>+${w} баллов<br>ушли в приложение</span>`);deckUI()}
+
+/* ---------- coach marks ---------- */
+const CM=[
+ {el:'mapbox',t:'Карта',d:'Тапни точку: машинка поедет туда. Там герой и задания. Порядок любой.'},
+ {el:'keysPre',t:'Кнопки магнитолы',d:'1 карта, 2 твоя машина с наклейками, 3 баллы и подарок.'},
+ {el:'lcd',t:'Дисплей и радио',d:'Здесь баллы в копилке. ◀◀ ▶ ▶▶ включают и переключают радио.'}];
+function coach(i=0){$('toast').classList.remove('on');if(i>=CM.length){$('coach').classList.remove('on');S.coach=true;save();note('map');return}note('coach');const sc=$('S').getBoundingClientRect();let r;
+ if(CM[i].el==='keysPre'){const ks=[...document.querySelectorAll('.key[data-k]')].map(k=>k.getBoundingClientRect());r={left:ks[0].left,top:ks[0].top,right:ks[2].right,bottom:ks[0].bottom}}else r=$(CM[i].el).getBoundingClientRect();
+ const h=$('hole');h.style.left=r.left-sc.left-4+'px';h.style.top=r.top-sc.top-4+'px';h.style.width=r.right-r.left+8+'px';h.style.height=r.bottom-r.top+8+'px';
+ const tip=$('tip');tip.innerHTML=`<b>${i+1}/3 · ${CM[i].t}</b>${CM[i].d}<div style="margin-top:8px;font-weight:700">Дальше ▸</div>`;tip.style.top=(CM[i].el==='mapbox'?(r.top-sc.top+40):(r.top-sc.top-130))+'px';
+ $('coach').classList.add('on');$('coach').onclick=()=>{sfx('click');coach(i+1)}}
+
+/* ---------- deck ---------- */
+$('kPlay').onclick=()=>{sfx('click');if(playing)stopMus();else play()};
+$('kNext').onclick=()=>{sfx('click');S.st=(S.st+1)%ST.length;save();noise(A().currentTime,.25,.2,'bandpass',1600);setTimeout(play,220)};
+$('kPrev').onclick=()=>{sfx('click');S.st=(S.st+ST.length-1)%ST.length;save();noise(A().currentTime,.25,.2,'bandpass',1600);setTimeout(play,220)};
+document.querySelectorAll('.key[data-k]').forEach(k=>k.onclick=()=>{sfx('click');document.querySelectorAll('#s-loc .dlg').forEach(d=>d.remove());show(k.dataset.k)});
+$('lcd').onclick=()=>{const st=ST[S.st||0];$('mbox').innerHTML=`<h3>Радио: ${st.name}</h3><p>${st.sub}. Музыка в игре своя, 8-битная. Полный плейлист сети в Яндекс Музыке:</p><p><a href="https://music.yandex.ru/search?text=${encodeURIComponent(st.q)}" style="color:#7cf0ff">Открыть плейлист «${st.name}»</a></p><button class="btn alt w100" id="mc">Закрыть</button>`;$('modal').classList.add('on');$('mc').onclick=closeM};
+
+/* ---------- map ---------- */
+const TW=24,TH=34,T=15;
+function land(x,y){if(y<=19){const l=y%5===0?7:6,r=y<8?23:y<14?21:19;if(x>=l&&x<=r){if(y>=17&&y<=19&&x>=11&&x<=17)return false;return true}return false}
+ if(y>=20&&y<=24){const l=Math.round(2+(24-y)*1.2),r=11-(y-20);if(x>=l&&x<=r)return true;if(x>=13&&x<=16&&y<=23)return true;if(x>=17&&x<=19&&y<=21)return true;return false}
+ if(y>=26&&y<=32){const l=y===26||y===32?9:6,r=y===32?18:21;return x>=l&&x<=r}return false}
+const ROAD=new Set();
+[[14,0,14,29],[14,9,19,9],[8,15,18,15],[16,14,16,15],[10,14,10,15],[7,13,7,15],[8,15,8,22],[4,22,8,22],[4,22,4,24],[8,29,20,29],[20,29,20,31],[14,3,19,3],[13,15,13,16],[12,15,12,16],[14,5,21,5],[19,9,19,13],[19,13,21,13],[10,27,10,29]].forEach(([a,b,c,d])=>{for(let x=Math.min(a,c);x<=Math.max(a,c);x++)for(let y=Math.min(b,d);y<=Math.max(b,d);y++)ROAD.add(x+','+y)});
+function tile(x,y){const k=x+','+y;if(ROAD.has(k))return land(x,y)?'r':'b';if(!land(x,y))return 'w';
+ if([[1,0],[-1,0],[0,1],[0,-1]].some(([a,b])=>!land(x+a,y+b)))return 's';
+ return ((x*7+y*13)%11===0)?'t':((x+y)%2?'g':'G')}
+function route(a,b){const s=a.x+','+a.y,t=b.x+','+b.y,prev={[s]:null},q=[s];while(q.length){const c=q.shift();if(c===t)break;const[x,y]=c.split(',').map(Number);for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){const n=(x+dx)+','+(y+dy);if(ROAD.has(n)&&!(n in prev)){prev[n]=c;q.push(n)}}}
+ if(!(t in prev))return[[a.x,a.y],[b.x,b.y]];const p=[];let c=t;while(c){p.unshift(c.split(',').map(Number));c=prev[c]}return p}
+const palAway=()=>new Date().getHours()%6===5;
+function shipPin(l){const cx=l.sx*T+T/2,cy=l.sy*T+T/2,v=S.cards&&S.cards[l.id];if(palAway())return `<g class="pinb" data-l="palaway" tabindex="0" role="button" aria-label="Паллада в рейсе"><rect x="${cx-3}" y="${cy-4}" width="6" height="10" fill="#e8483a" stroke="#000" stroke-width="1.5"/><rect x="${cx-3}" y="${cy-1}" width="6" height="2" fill="#fff"/><text x="${cx}" y="${cy+18}" text-anchor="middle" font-family="Rubik" font-weight="700" font-size="10" fill="#e9dcff" stroke="#000" stroke-width="3" paint-order="stroke">в рейсе</text><rect x="${cx-18}" y="${cy-20}" width="36" height="44" fill="transparent"/></g>`;
+ let s='';const X=cx-16,Y=cy-26;s+=R(X+2,Y+24,30,4,'#f4f4f4')+R(X+4,Y+28,26,2,'#1b2a44')+R(X,Y+22,4,3,'#f4f4f4')+R(X+30,Y+21,4,3,'#f4f4f4');[[7,0],[16,-3],[25,1]].forEach(([mx,dy])=>{s+=R(X+mx,Y+2+dy,1,22-dy,'#5b3a29');for(let k=0;k<3;k++)s+=R(X+mx-4+k,Y+5+dy+k*6,9-2*k,5,'#fffaf0')});s+=R(X+16,Y-4,3,2,'#c8102e');
+ return `<g class="pinb" data-l="${l.id}" tabindex="0" role="button" aria-label="${l.full}"><g class="ship">${s}</g><rect x="${cx-9}" y="${cy+7}" width="18" height="3" fill="${v?'#7cf0ff':'#b28dff'}" stroke="#000" stroke-width="1"/><text x="${cx}" y="${cy+22}" text-anchor="middle" font-family="Rubik" font-weight="700" font-size="11" fill="#e9dcff" stroke="#000" stroke-width="3.5" paint-order="stroke">${l.name}</text><rect x="${cx-20}" y="${cy-32}" width="40" height="56" fill="transparent"/></g>`}
+function drawMap(){$('hNick').textContent=(S.nick||'Водитель')+(S.snow?' ❄':'');$('hStk').textContent=nStk()+'/10';$('hPts').textContent=earned();
+ const C=S.snow?{w:'#2f5a96',W:'#3a68a8',s:'#e9e6dc',g:'#e6edf3',G:'#d9e3ec',r:'#9fb9cf',t:'#d9e3ec',b:'#c94f3a'}:{w:'#2f5fa6',W:'#3b6fb8',s:'#e8d08a',g:'#5aa64a',G:'#4f9a42',r:'#7a7066',t:'#4f9a42',b:'#c94f3a'};let o='';
+ const bx=$('mapbox').getBoundingClientRect();const sc=Math.min(bx.width/(TW*T),bx.height/(TH*T))||1;const visW=bx.width/sc,visH=bx.height/sc,ox=(visW-TW*T)/2,oy=(visH-TH*T)/2;
+ for(let y=Math.floor(-oy/T)-1;y<TH+Math.ceil(oy/T)+1;y++)for(let x=Math.floor(-ox/T)-1;x<TW+Math.ceil(ox/T)+1;x++){if(x>=0&&x<TW&&y>=0&&y<TH)continue;o+=R(x*T,y*T,T,T,(((x%5)+5)%5*3+y)%5?C.w:C.W);if(((x*5+y*3)%9+9)%9===0)o+=R(x*T+3,y*T+7,6,1,'#9cc4f0')}
+ for(let y=0;y<TH;y++)for(let x=0;x<TW;x++){const k=tile(x,y);const c=k==='w'?((x*3+y)%5?C.w:C.W):C[k];o+=R(x*T,y*T,T,T,c);
+  if(k==='t')o+=R(x*T+4,y*T+2,7,8,'#2e6b2e')+R(x*T+6,y*T+10,3,3,'#6b4a2a')+(S.snow?R(x*T+4,y*T+2,7,3,'#ffffff'):'');if(k==='r'&&(x+y)%2)o+=R(x*T+6,y*T+6,3,3,S.snow?'#ffffff':'#cfc6b8');if(k==='r'&&S.snow&&(x*3+y)%4===0)o+=R(x*T+2,y*T+3,5,2,'#e4f2ff');if(k==='b')o+=R(x*T,y*T,2,T,'#fff')+R(x*T+13,y*T,2,T,'#fff');if(k==='w'&&(x*5+y*3)%9===0)o+=R(x*T+3,y*T+7,6,1,'#9cc4f0')}
+o+=[['Амурский',1.2,10.5],['залив',1.6,11.4],['Уссурийский',19.3,22.4],['залив',20.2,23.3],['Золотой',15.15,18.95],['Рог',15.15,19.75],['Босфор Восточный',6.0,25.8]].map(([t,x,y])=>`<text x="${x*T}" y="${y*T}" font-family="Rubik" font-style="italic" font-weight="500" font-size="10" fill="#bcd6ff" opacity=".85">${t}</text>`).join('');
+ if(S.pushed&&!S.done.r1)o+=`<rect x="${9*T}" y="${23*T}" width="${11*T}" height="${5*T}" fill="#e6eef5" opacity=".55"/>`;
+ let lights='';for(let y=0;y<TH;y++)for(let x=0;x<TW;x++){if(land(x,y)&&(x*13+y*7)%6===0)lights+=R(x*T+5,y*T+6,3,3,(x+y)%3?'#ffd27a':'#fff2c0')}o+=`<g id="night" opacity="${S.pos==='zol'?1:0}" style="pointer-events:none"><rect x="${-ox-T}" y="${-oy-T}" width="${visW+2*T}" height="${visH+2*T}" fill="#060b26" opacity=".62"/>${lights}${[17,18,19].map(y=>R(14*T,y*T,T,T,'#ffcf5a')).join('')}<rect x="${14*T-6}" y="${17*T}" width="${T+12}" height="${3*T}" fill="#ffcf5a" opacity=".25"/></g>`;
+ if(S.trashOn)TRASH.forEach(([x,y,k],i)=>{if(!(S.trash||{})[i])o+=`<g id="tr${i}" class="trash" style="pointer-events:none">${trashSpr(k,x*T+T/2,y*T+T/2)}</g>`});
+ L.forEach(l=>{const d=l.tasks.filter(t=>S.done[t.id]).length,f=d===l.tasks.length,cx=l.x*T+T/2,cy=l.y*T+T/2;
+  if(l.secret&&!S.fortOpen){o+=`<g class="pinb" data-l="${l.id}" tabindex="0" role="button" aria-label="Секретная точка"><g class="secretpin"><rect x="${cx-13}" y="${cy-26}" width="26" height="26" fill="#d4af37" stroke="#000" stroke-width="2"/><text x="${cx}" y="${cy-7}" text-anchor="middle" font-family="'Press Start 2P'" font-size="14" fill="#000">?</text></g><rect x="${cx-3}" y="${cy}" width="6" height="6" fill="#000"/><text x="${cx}" y="${cy+19}" text-anchor="middle" font-family="Rubik" font-weight="700" font-size="12" fill="#ffd23f" stroke="#000" stroke-width="3.5" paint-order="stroke">секрет</text><rect x="${cx-20}" y="${cy-32}" width="40" height="44" fill="transparent"/></g>`;return}
+  o+=`<g class="pinb" data-l="${l.id}" tabindex="0" role="button" aria-label="${l.name}"><rect x="${cx-12}" y="${cy-24}" width="24" height="24" fill="${f?'#4cd964':l.secret?'#d4af37':l.id==='caf'?'#ffd23f':'#f4ecd8'}" stroke="#000" stroke-width="2"/><rect x="${cx-3}" y="${cy}" width="6" height="6" fill="#000"/>${l.id==='caf'&&!f?`<image href="${KM_ICON}" x="${cx-11}" y="${cy-23}" width="22" height="22" style="image-rendering:pixelated"/>`:f?`<path d="M${cx-6} ${cy-12}l4 4 8-8" stroke="#000" stroke-width="3" fill="none"/>`:`<text x="${cx}" y="${cy-7}" text-anchor="middle" font-family="Rubik" font-weight="700" font-size="11" fill="#000">${d}/${l.tasks.length}</text>`}
+  <text x="${cx+(l.lab?l.lab[0]:0)}" y="${l.lab?cy+l.lab[1]:cy+21}" text-anchor="${l.lab?l.lab[2]:'middle'}" font-family="Rubik" font-weight="700" font-size="12" fill="#fff" stroke="#000" stroke-width="3.5" paint-order="stroke">${l.name}</text><rect x="${cx-20}" y="${cy-32}" width="40" height="44" fill="transparent"/></g>`});
+ SIGHTS.forEach(l=>{if(l.ship){o+=shipPin(l);return}const cx=l.x*T+T/2,cy=l.y*T+T/2,v=S.cards&&S.cards[l.id];o+=`<g class="pinb" data-l="${l.id}" tabindex="0" role="button" aria-label="${l.full}"><rect x="${cx-11}" y="${cy-22}" width="22" height="20" fill="${v?'#7cf0ff':'#b28dff'}" stroke="#000" stroke-width="2"/><rect x="${cx-7}" y="${cy-18}" width="14" height="12" fill="#fff"/><rect x="${cx-5}" y="${cy-16}" width="10" height="6" fill="#3a8dde"/><rect x="${cx-5}" y="${cy-12}" width="10" height="2" fill="#5aa64a"/><rect x="${cx-2}" y="${cy-2}" width="4" height="6" fill="#000"/><text x="${cx+(l.lab?l.lab[0]:0)}" y="${l.lab?cy+l.lab[1]:cy+19}" text-anchor="${l.lab?l.lab[2]:'middle'}" font-family="Rubik" font-weight="700" font-size="11" fill="#e9dcff" stroke="#000" stroke-width="3.5" paint-order="stroke">${l.name}</text><rect x="${cx-20}" y="${cy-30}" width="40" height="40" fill="transparent"/></g>`});
+ const p=place(S.pos)||L[0];o+=`<g id="carG" style="pointer-events:none" transform="translate(${p.x*T-6} ${p.y*T+1})">${car(0,0,1.7,S.car,S.col)}</g>`;
+ const svg=$('map');svg.setAttribute('viewBox',`${-ox} ${-oy} ${visW} ${visH}`);svg.style.width=bx.width+'px';svg.style.height=bx.height+'px';svg.innerHTML=o;
+ svg.querySelectorAll('.pinb').forEach(g=>{const f=()=>g.dataset.l==='palaway'?palAwayMsg():driveTo(g.dataset.l);g.onclick=f;g.onkeydown=e=>{if(e.key==='Enter')f()}});runSnow()}
+let snowRun=false;
+function runSnow(){const c=$('snowc');if(!S.snow){c.getContext('2d').clearRect(0,0,c.width,c.height);return}if(snowRun)return;snowRun=true;const x=c.getContext('2d');let fl=[];let last=performance.now();
+ function fr(now){if(!S.snow||S.stage!=='map'){snowRun=false;x.clearRect(0,0,c.width,c.height);return}const w=c.clientWidth,h=c.clientHeight;if(c.width!==w||c.height!==h){c.width=w;c.height=h}const dt=Math.min(.05,(now-last)/1000);last=now;while(fl.length<90)fl.push({x:Math.random()*w,y:Math.random()*h,v:20+Math.random()*40,s:Math.random()<.3?3:2,p:Math.random()*6});
+  x.clearRect(0,0,w,h);x.fillStyle='#ffffff';fl.forEach(f=>{f.p+=dt;f.y+=f.v*dt;f.x+=Math.sin(f.p*1.5)*12*dt;if(f.y>h){f.y=-4;f.x=Math.random()*w}x.fillRect(Math.round(f.x),Math.round(f.y),f.s,f.s)});requestAnimationFrame(fr)}
+ requestAnimationFrame(fr)}
+let driving=false;
+function driveTo(id){if(driving)return;const a=place(S.pos)||L[0],b=place(id);const go=()=>SIGHTS.find(x=>x.id===id)?openPostcard(id):openLoc(id);if(a.id===b.id){go();return}
+ driving=true;sfx('engine');const pts=route(a,b);const ng=$('night'),nFrom=a.id==='zol'?1:0,nTo=b.id==='zol'?1:0;const g=$('carG'),per=S.snow?85:55,dur=Math.max(400,(pts.length-1)*per),t0=performance.now();
+ function fr(now){const k=Math.max(0,Math.min(1,(now-t0)/dur)),f=k*(pts.length-1),i=Math.min(pts.length-2,Math.floor(f)),q=f-i;const p0=pts[i],p1=pts[i+1]||p0;const wob=S.snow?Math.sin(now/90)*2.2:0;const X=(p0[0]+(p1[0]-p0[0])*q)*T+(p0[1]!==p1[1]?wob:0),Y=(p0[1]+(p1[1]-p0[1])*q)*T+(p0[0]!==p1[0]?wob:0);
+  if(S.trashOn){const upto=i+(q>.5?1:0);for(let k2=0;k2<=upto;k2++){const pp=pts[k2];TRASH.forEach(([tx,ty],ti)=>{if(pp[0]===tx&&pp[1]===ty&&!(S.trash||{})[ti]){S.trash=S.trash||{};S.trash[ti]=1;save();const el=$('tr'+ti);if(el)el.classList.add('got');noise(A().currentTime,.08,.3,'bandpass',900);tone('square',520,A().currentTime+.02,.08,.08,880);toast(`<span>+1 в багажник · мусор ${nTrash()}/${TRASH.length}${nTrash()===TRASH.length?'<br><b>Дороги чистые! Гоша гордится тобой</b>':''}</span>`,1800)}})}}
+  const left=p1[0]<p0[0];g.setAttribute('transform',left?`translate(${X+21} ${Y+1}) scale(-1 1)`:`translate(${X-6} ${Y+1})`);if(ng&&nFrom!==nTo)ng.setAttribute('opacity',nFrom+(nTo-nFrom)*Math.min(1,Math.max(0,(k-.3)/.7)));if(k<1)requestAnimationFrame(fr);else{driving=false;S.pos=id;save();go()}}
+ requestAnimationFrame(fr)}
+/* ---------- location ---------- */
+function locArt(kind){let o=scene(120,60);const g='#0b0b18';
+ if(kind==='cafe'){o+=R(0,40,120,20,'#3a3a46')+R(40,20,40,22,'#f4ecd8')+R(40,16,40,6,'#B71128')+R(54,2,13,13,'#f4ecd8')+R(53,1,15,1,'#000')+R(53,15,15,1,'#000')+`<image href="${KM_ICON}" x="54" y="2" width="13" height="13" style="image-rendering:pixelated"/>`+R(59,16,2,1,'#555')+R(46,26,12,10,'#7cf0ff')+R(62,26,12,16,'#5b3a29')+car(8,34,1.6,S.car,S.col)}
+ if(kind==='market'){o+=R(0,38,120,22,'#3a3a46');for(let i=0;i<6;i++)o+=car(2+i*20,30+(i%2)*10,1.1,CARS[i%4].id,COLS[i%4])}
+ if(kind==='funi'){o+=`<path d="M0 60L120 18V60Z" fill="#2e5a3a"/>`;for(let i=0;i<20;i++)o+=R(i*6,58-i*2.1,6,1,'#111');o+=R(56,30,12,8,'#e8483a')+R(58,32,3,3,'#bfe6ff')+R(63,32,3,3,'#bfe6ff')}
+ if(kind==='bridge'){o=R(0,0,120,12,'#060b26')+R(0,12,120,10,'#0d1640')+R(0,22,120,11,'#1a1f5a')+R(0,33,120,27,'#0a1438');for(let i=0;i<30;i++)o+=R((i*41)%120,(i*7)%20,1,1,'#fff');for(let i=0;i<22;i++)o+=R((i*29)%120,46+(i*5)%12,3,1,'#ffcf5a');o+=R(0,40,120,3,'#ffcf5a');[30,90].forEach(x=>{o+=R(x-1,10,3,30,'#e8e0ff');for(let i=0;i<7;i++)o+=R(x-4-i*4,12+i*4,1,1,'#ffcf5a')+R(x+4+i*4,12+i*4,1,1,'#ffcf5a')});o+=R(100,4,6,6,'#fff6c8');if(S.snow){o+=R(0,57,120,3,'#ffffff');for(let i=0;i<40;i++)o+=R((i*37+11)%120,(i*23+5)%56,1,1,'#ffffff')}return o;[30,90].forEach(x=>{o+=R(x-1,12,3,28,g);for(let i=0;i<6;i++)o+=R(x-4-i*4,14+i*4,1,1,g)+R(x+4+i*4,14+i*4,1,1,g)})}
+ if(kind==='arch'){o+=R(0,14,120,46,'#8a5a44');for(let i=0;i<4;i++)o+=R(8+i*28,30,18,30,'#2a1a14')+R(10+i*28,18,14,8,'#ffd27a');o+=R(66,52,6,4,'#111')+R(66,50,2,2,'#111')+R(70,50,2,2,'#111')}
+ if(kind==='sunset'){o+=R(0,44,120,16,'#c9b08a');for(let i=0;i<5;i++)o+=R(10+i*24,44,2,8,'#5b4a3a')}
+ if(kind==='light'){o+=R(10,44,70,4,'#9a8b6a')+R(70,14,8,30,'#fff')+R(70,22,8,4,'#d33')+R(70,32,8,4,'#d33')+R(68,8,12,6,'#333')+R(70,9,8,4,'#ffe66b')+`<path d="M80 11L120 2V20Z" fill="#fff6c8" opacity=".5"/>`}
+ if(kind==='cable'){o+=R(0,0,120,60,'#cfd8e2')+R(0,40,120,3,'#556');[24,96].forEach(x=>{o+=`<path d="M${x-8} 40L${x} 4L${x+8} 40" stroke="#556" stroke-width="3" fill="none"/>`});o+=R(0,0,120,60,'#ffffff55')}
+ if(kind==='cliff'){o+=`<path d="M0 30L50 26L80 38L90 60H0Z" fill="#4a4036"/><path d="M0 30L50 26L56 30L0 34Z" fill="#5aa64a"/>`;for(let i=0;i<6;i++)o+=R(84+i*6,46+(i%2)*4,5,1,'#fff')}
+ if(kind==='glass'){o+=`<path d="M0 60V26L18 22L26 44H0Z" fill="#4a4036"/><path d="M120 60V24L100 20L94 44H120Z" fill="#4a4036"/>`;o+=R(0,44,120,16,'#6b665e');const gc=['#3fb6a8','#e8a33a','#7cc7ff','#5aa64a','#d96aa8','#a8a39a','#8a857c'];for(let i=0;i<60;i++)o+=R((i*29)%120,45+(i*7)%14,3,2,gc[i%7]);for(let i=0;i<5;i++)o+=R((i*41+9)%120,47+(i*5)%10,1,1,'#ffffff')}
+ if(kind==='fort'){o+=`<path d="M0 60V30Q60 6 120 30V60Z" fill="#3e5a34"/>`+R(38,30,44,30,'#6b6b62')+R(46,38,28,22,'#141414')+R(38,26,44,6,'#8a8a80');for(let i=0;i<5;i++)o+=R(40+i*9,22,5,4,'#8a8a80');o+=R(56,42,8,2,'#d4af37')}
+ if(S.snow){o+=R(0,57,120,3,'#ffffff');for(let i=0;i<40;i++)o+=R((i*37+11)%120,(i*23+5)%56,1,1,'#ffffff')}
+ return o}
+function cardArt(kind,ed){const snow=ed===undefined?S.snow:ed==='snow';let o='';const sky=['#7fb2e0','#a9cdee','#ffd9a8'];for(let i=0;i<3;i++)o+=R(0,i*14,120,15,sky[i]);o+=R(92,6,8,8,'#ffe066');
+ if(kind==='sub'){o+=R(0,42,120,14,'#2f6fa6');for(let i=0;i<8;i++)o+=R((i*17)%120,46+(i%3)*3,6,1,'#9cc4f0');o+=R(0,52,120,28,'#8d8f94')+R(0,52,120,2,'#b9bbbf');o+=R(14,40,92,10,'#3b4650')+R(10,42,4,6,'#3b4650')+R(106,42,6,6,'#3b4650')+R(14,40,92,2,'#55626e')+R(50,30,18,10,'#3b4650')+R(52,26,4,4,'#3b4650')+R(56,33,4,4,'#c8102e')+R(14,50,92,2,'#2a333b');for(let i=0;i<8;i++)o+=R(20+i*11,52,2,4,'#6c6e73')}
+ if(kind==='vok'){o+=R(0,50,120,30,'#8d8f94');o+=R(14,22,70,28,'#f2e6c8')+R(14,18,70,5,'#3e8f7a')+R(40,8,14,14,'#f2e6c8')+R(39,4,16,5,'#3e8f7a')+R(46,0,2,4,'#d4af37');for(let i=0;i<6;i++)o+=R(18+i*11,28,6,9,'#6b8fb3')+R(18+i*11,26,6,2,'#3e8f7a');o+=R(44,38,8,12,'#5b3a29');for(let x=0;x<120;x+=6)o+=R(x,62,4,2,'#5b4a3a');o+=R(0,60,120,1,'#c9c9c9')+R(0,65,120,1,'#c9c9c9');o+=R(96,24,6,30,'#d9d9d9')+R(94,52,10,4,'#bfbfbf')+R(95,18,8,6,'#d4af37')+R(97,16,4,2,'#d4af37')}
+ if(kind==='pal'){o+=R(0,40,120,40,'#2f6fa6');for(let i=0;i<10;i++)o+=R((i*23)%120,44+(i%4)*5,6,1,'#9cc4f0');o+=R(0,58,46,22,'#8d8f94')+R(0,58,46,2,'#b9bbbf');o+=R(44,40,66,8,'#f4f4f4')+R(46,48,62,3,'#1b2a44')+R(40,38,6,4,'#f4f4f4')+R(108,37,8,4,'#f4f4f4');[[56,0],[76,-4],[96,0]].forEach(([mx,dy])=>{o+=R(mx,6+dy,2,34-dy,'#5b3a29');for(let k=0;k<4;k++)o+=R(mx-9+k*2,9+dy+k*7,20-4*k,6,'#fffaf0')});o+=R(76,0,6,3,'#c8102e');for(let i=0;i<6;i++)o+=R(48+i*10,43,3,2,'#6b8fb3')}
+ if(kind==='sha'){o+=`<path d="M0 34L30 20L56 32L84 18L120 30V42H0Z" fill="#3e7a3a"/>`;o+=R(0,40,120,12,'#2f6fa6');for(let i=0;i<8;i++)o+=R((i*17)%120,43+(i%2)*4,6,1,'#9cc4f0');o+=R(0,50,120,30,'#ecd59a')+R(0,50,120,2,'#fff6c8');[[14,'#e8483a'],[40,'#ffd23f'],[66,'#3a8dde'],[92,'#e8483a']].forEach(([x,c])=>{o+=R(x+5,36,1,16,'#5b3a29')+R(x,34,12,3,c)+R(x+2,32,8,2,c)});o+=R(104,52,8,3,'#3a8dde')+R(24,56,8,3,'#ff6b4a')}
+ if(kind==='oce'){o+=R(0,38,120,12,'#2f6fa6');for(let i=0;i<8;i++)o+=R((i*19)%120,41+(i%3)*3,6,1,'#9cc4f0');o+=`<path d="M0 50Q40 34 120 46V80H0Z" fill="#5aa64a"/>`;o+=`<path d="M34 50Q34 18 64 16Q94 18 96 50Z" fill="#e8eef5"/>`;for(let i=0;i<4;i++)o+=`<path d="M${40+i*14} 50Q${46+i*12} ${30-i} ${64} 18" stroke="#9cc4f0" stroke-width="2" fill="none"/>`;o+=R(54,40,20,10,'#3a8dde')+R(0,58,120,22,'#8d8f94')}
+ if(snow){for(let i=0;i<40;i++)o+=R((i*37+11)%120,(i*23+5)%60,1,1,'#ffffff')}
+ if(ed==='night'){o+=R(0,0,120,40,'#0a1238')+`<rect x="0" y="40" width="120" height="40" fill="#0a1238" opacity=".45"/>`;for(let i=0;i<18;i++)o+=R((i*37+5)%120,(i*11+3)%34,1,1,'#fff');o+=R(96,6,7,7,'#fff6c8')+R(98,6,5,5,'#0a1238')}
+ o+=car(38,58,2.6,S.car,S.col);return o}
+function palAwayMsg(){sfx('horn');$('mbox').innerHTML=XBTN+`<h3>«Паллада» в рейсе</h3><p>Причал пустой: парусник ушёл в учебный рейс с курсантами. Загляни позже, «Паллада» всегда возвращается домой.</p><button class="btn alt w100" id="pa">На карту</button>`;$('modal').classList.add('on');$('pa').onclick=closeM;const x=$('mbox').querySelector('.xbtn');if(x)x.onclick=closeM}
+const pcData=id=>{const v=S.cards&&S.cards[id];if(!v)return null;return v===1?{d:'',ed:''}:v};
+const pcSerial=id=>{let h=7;for(const c of (S.nick||'В')+id)h=(h*31+c.charCodeAt(0))%9973;return String(h).padStart(4,'0')};
+const ED={snow:'ЗИМНИЙ ВЫПУСК',night:'НОЧНОЙ ВЫПУСК'};
+function pcFront(l,c){const cn=(CARS.find(x=>x.id===S.car)||CARS[0]).name.toUpperCase();
+ return `<svg class="pix" viewBox="0 0 120 92" style="width:100%;display:block">${cardArt(l.scene,c.ed)}${R(0,80,120,12,'#12203a')}<text x="4" y="88.6" font-family="'Press Start 2P'" font-size="3.4" fill="#ffd23f">${cn}</text><text x="4" y="84.4" font-family="'Press Start 2P'" font-size="2.6" fill="#cfd8ea">${(S.nick||'ВОДИТЕЛЬ').toUpperCase()} · ${c.d}</text><image href="${KM_ICON}" x="106" y="81" width="10" height="10" style="image-rendering:pixelated"/>
+ <g opacity=".72" transform="rotate(-12 100 16)"><circle cx="100" cy="16" r="11" fill="none" stroke="#8a1020" stroke-width="1"/><circle cx="100" cy="16" r="8" fill="none" stroke="#8a1020" stroke-width=".6"/><text x="100" y="14.6" text-anchor="middle" font-family="'Press Start 2P'" font-size="2.4" fill="#8a1020">ВЛАДИВОСТОК</text><text x="100" y="19.4" text-anchor="middle" font-family="'Press Start 2P'" font-size="2.4" fill="#8a1020">${c.d.slice(0,5)||'25 RUS'}</text><path d="M78 12h9M78 16h9M78 20h9" stroke="#8a1020" stroke-width=".7"/></g>
+ ${c.ed?`${R(0,0,46,8,'#ffd23f')}<text x="3" y="5.6" font-family="'Press Start 2P'" font-size="2.8" fill="#12203a">${ED[c.ed]}</text>`:''}</svg>`}
+function openPostcard(id){if(id==='sha'&&playing&&(S.st||0)===0)setTimeout(()=>toast('<span>На Шаморе «Волна 25» звучит правильнее всего. Кассета из бардачка одобряет.</span>',3600),2600);
+ const l=SIGHTS.find(x=>x.id===id);const first=!S.cards[id];if(first){const d=new Date(),h=d.getHours();S.cards[id]={d:d.toLocaleDateString('ru-RU'),ed:S.snow?'snow':(h>=20||h<6)?'night':''};save()}
+ const c=pcData(id),n=Object.keys(S.cards).length,ser=pcSerial(id);
+ const card=`<div class="pc3d"><div class="pcin" id="pcin"><div class="pcface"><div class="pcfr">${pcFront(l,c)}<div class="pccap"><b>${l.full}</b><span>№ ${ser}</span></div></div></div>
+  <div class="pcface pcback"><div class="pcfr pcbk"><div class="pcbl"><div class="pcfact">${l.fact}</div><div class="pcsig">Гоша, чайка-штурман</div></div><div class="pcbr"><div class="pcst"><svg class="pix" viewBox="0 0 120 80" style="width:100%;display:block">${cardArt(l.scene,c.ed)}</svg></div><div class="pcln">Кому: ${S.nick||'Водителю'}</div><div class="pcln">Куда: Владивосток, 25 RUS</div><div class="pcln">Откуда: ${l.name}</div></div></div></div></div>
+  <p class="pchint">Тапни по открытке, чтобы перевернуть</p></div>`;
+ const btns=`<button class="btn red w100" id="pcsave">Сохранить для сторис</button><button class="btn alt w100" id="pcok" style="margin-top:8px">На карту</button>`;
+ const head=`<div class="pchead">${first?'НОВАЯ ОТКРЫТКА':'ОТКРЫТКА'} · ${n}/${SIGHTS.length}</div>${n<SIGHTS.length?`<div class="pchint" style="margin:-6px 0 10px">Собери все ${SIGHTS.length}: +${PALB} баллов</div>`:''}`;
+ const B=$('mbox');$('modal').classList.add('on');
+ const showCard=()=>{B.innerHTML=XBTN+head+`<div class="pcpop">${card}</div><div class="pcspark">${[...Array(10)].map((_,i)=>`<i style="--a:${i*36}deg;--d:${60+(i%3)*18}px"></i>`).join('')}</div>`+btns;
+  $('pcin').onclick=()=>{sfx('blip');$('pcin').classList.toggle('flip')};$('pcok').onclick=closeM;$('pcsave').onclick=()=>savePostcard(l,c,ser)};
+ if(!first){sfx('blip');showCard();return}
+ B.innerHTML=XBTN+head+`<div class="env" id="env" role="button" tabindex="0" aria-label="Вскрыть конверт"><svg class="pix" viewBox="0 0 120 84" style="width:100%;display:block">${R(4,10,112,70,'#efe2c2')}${R(4,10,112,2,'#d8c8a2')}<path d="M4 80L60 44L116 80Z" fill="#e6d6b0"/><path d="M4 10L60 50L116 10Z" fill="#f6ebcf" stroke="#d8c8a2" stroke-width="1"/>${R(8,66,30,2,'#c9b48a')}${R(8,71,22,2,'#c9b48a')}${R(88,62,22,14,'#B71128')}${R(90,64,18,10,'#f4ecd8')}<circle cx="60" cy="48" r="11" fill="#B71128"/><circle cx="60" cy="48" r="8.5" fill="#9e0f22"/><image href="${KM_ICON}" x="53" y="41" width="14" height="14" style="image-rendering:pixelated"/></svg></div><p class="pchint" style="font-size:16px;color:#f4ecd8">Тебе письмо из Владивостока.<br><b>Тапни по печати, чтобы вскрыть</b></p>`;
+ sfx('push');const open=()=>{const e=$('env');if(!e||e.classList.contains('go'))return;e.classList.add('go');noise(A().currentTime,.25,.25,'bandpass',3000);setTimeout(()=>{sfx('sticker');showCard();if(albumFull()&&!S.albumPaid){S.albumPaid=1;save();deckUI();$('hPts').textContent=earned();setTimeout(()=>{sfx('cash');toast(`<span><b>Альбом собран! +${PALB} баллов</b><br>Все ${SIGHTS.length} открыток Владивостока у тебя</span>`,4200)},1100)}},450)};$('env').onclick=open;$('env').onkeydown=ev=>{if(ev.key==='Enter')open()}}
+function savePostcard(l,c,ser){const W=1080,H=1920,cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d');x.imageSmoothingEnabled=false;
+ const g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,'#2a2050');g.addColorStop(.55,'#12203a');g.addColorStop(1,'#0b1226');x.fillStyle=g;x.fillRect(0,0,W,H);
+ const svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 80" width="840" height="560" shape-rendering="crispEdges">${cardArt(l.scene,c.ed).replace(/<image[^>]*>/g,'')}</svg>`;
+ const im=new Image(),lg=new Image(),ic=new Image();let left=3;const go=()=>{if(--left)return;document.fonts.ready.then(draw)};im.onload=lg.onload=ic.onload=go;im.onerror=lg.onerror=ic.onerror=go;
+ im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);lg.src=KM_LOCK_W;ic.src=KM_ICON;
+ function draw(){x.drawImage(lg,(W-314)/2,150,314,116);x.textAlign='center';x.fillStyle='#ffd23f';x.font="44px 'Press Start 2P'";x.fillText('ПРАВЫЙ РУЛЬ',W/2,360);x.fillStyle='#cfd8ea';x.font="24px 'Press Start 2P'";x.fillText('КОФЕЙНЫЙ МАРШРУТ · 25 RUS',W/2,412);
+  x.save();x.translate(W/2,1000);x.rotate(-.03);x.fillStyle='#000';x.fillRect(-470,-380,940,820);x.fillStyle='#f4ecd8';x.fillRect(-460,-370,920,800);
+  x.drawImage(im,-420,-330,840,560);x.fillStyle='#12203a';x.fillRect(-420,230,840,84);x.textAlign='left';x.fillStyle='#cfd8ea';x.font="18px 'Press Start 2P'";x.fillText(((S.nick||'ВОДИТЕЛЬ')+' · '+c.d).toUpperCase(),-396,262);
+  x.fillStyle='#ffd23f';x.font="24px 'Press Start 2P'";x.fillText((CARS.find(q=>q.id===S.car)||CARS[0]).name.toUpperCase(),-396,298);x.drawImage(ic,330,240,64,64);
+  if(c.ed){x.fillStyle='#ffd23f';x.fillRect(-420,-330,330,56);x.fillStyle='#12203a';x.font="20px 'Press Start 2P'";x.fillText(ED[c.ed],-400,-294)}
+  x.fillStyle='#1b1b1b';x.font="700 40px Rubik";x.fillText(l.full,-420,378);x.fillStyle='#6b6358';x.font="500 28px Rubik";x.textAlign='right';x.fillText('№ '+ser,420,378);x.restore();
+  x.textAlign='center';x.fillStyle='#f4ecd8';x.font="500 34px Rubik";x.fillText('Собираю Владивосток по открыткам',W/2,1580);x.fillStyle='#a9b8d8';x.font="400 30px Rubik";x.fillText('Отметь Кофемашину, если тоже в игре',W/2,1630);
+  cv.toBlob(async b=>{const fn=`otkrytka_${l.id}.png`,ok=()=>toast('<span>Открытка сохранена. Выложи в сторис с отметкой Кофемашины</span>');
+  let dl=null;try{dl=window.claude&&window.claude.use?await window.claude.use('downloads'):null}catch(e){}
+  if(dl){try{await dl.save({filename:fn,data:b});ok()}catch(e){toast('<span>Сохранение отменено</span>')}return}
+  const f=new File([b],fn,{type:'image/png'});if(navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f],title:'Открытка из Владивостока'}).catch(()=>{})}else{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=fn;a.click();ok()}},'image/png')}}
+function stickerFor(l){return l.secret?SECRET:ACH.find(a=>a.r.includes(l.tasks[0].id)&&a.n!=='Знаток края')}
+$('locX').onclick=()=>{sfx('click');show('map')};
+function openLoc(id){const l=L.find(x=>x.id===id);
+ if(l.secret&&!S.fortOpen){secretStory();return}
+ show('loc');$('locArt').innerHTML=locArt(l.scene);if(l.night){note('night');if(S.st!==2){S.st=2;save();if(playing)play();deckUI();setTimeout(()=>toast('<span>Радио: «Ночной Золотой»</span>'),400)}}const body=$('locBody');
+ const draw=()=>{const a=stickerFor(l),ai=l.secret?10:ACH.indexOf(a);const first=l.tasks.findIndex(t=>!S.done[t.id]);
+  body.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center;margin:2px 0 6px"><div style="font:700 20px Rubik;color:#ffd23f">${l.name}</div><div style="display:flex;gap:6px;align-items:center;font-size:13px;color:#a9b8d8">${a?`наклейка<svg class="pix" viewBox="0 0 9 9" width="28" height="28">${badge(ai,0,0,1,got(a))}</svg>+${l.secret?100:PS} Б`:'бонусная точка · '+(l.bonus||'+20 Б')}</div></div>
+  <button class="btn ghost" id="again" style="padding:0;min-height:36px">Послушать героя ещё раз</button><p class="note" style="margin-top:0">Задания открываются по порядку.</p>`+
+  l.tasks.map((t,i)=>{const lbl=S.pushed&&t.id==='r1'&&!S.done.r1?'Проедь мост в тумане':t.title;const lock=!S.done[t.id]&&i>first;return `<div class="task ${lock?'lock':''}"><div class="t">${i+1}. ${lbl}<small>${t.sub}</small></div>${S.done[t.id]?'<span class="tag">Готово</span>':lock?'<span class="lockt">после шага '+(i)+'</span>':`<button class="btn" data-t="${t.id}">Старт</button>`}</div>`}).join('');
+  if(l.id==='caf'&&S.snow)body.insertAdjacentHTML('beforeend',`<div class="task" style="border-color:#7cf0ff"><div class="t">❄ ${WARM.title}<small>${WARM.sub} · +60 Б, вне очереди</small></div>${S.done.warm?'<span class="tag">Готово</span>':'<button class="btn" data-t="warm">Старт</button>'}</div>`);
+  body.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>openTask(b.dataset.t,draw));$('again').onclick=()=>story(l.npc,l.talk)};
+ draw();const k='seen_'+id;if(!S[k]){S[k]=1;save();story(l.npc,l.talk)}}
+function secretStory(){note('secret');const n=nStk();
+ const ready=n>=6;let honks=0;
+ story('cap',CAPLINES,null,ready?{html:`<div style="text-align:center;font:500 15px Rubik;margin-bottom:8px">Наклеек: ${n}/6. Теперь посигналь трижды</div><button class="btn w100" id="honk" style="font-size:18px">БИП!</button><div id="hk" style="text-align:center;margin-top:6px;color:#ffd23f;font:700 16px Rubik">○ ○ ○</div>`,hideNext:true,bind:close=>{$('honk').onclick=()=>{honks++;sfx('horn');$('hk').textContent='● '.repeat(honks)+'○ '.repeat(3-honks);if(honks>=3){S.fortOpen=true;save();setTimeout(()=>{story('cap',['Вот это по-нашему! Свой человек.','Форт открыт. Спускайся, только кофе не расплескай: тут сто лет никто не прибирался.'],()=>{show('map');openLoc('fort')},{next:'Открыть форт'})},400)}}}}:{html:`<div style="text-align:center;font:500 15px Rubik">Наклеек: ${n}/6. Возвращайся, когда наберёшь шесть.</div>`,next:'Понял, капитан'})}
+/* ---------- tasks ---------- */
+function closeM(){$('modal').classList.remove('on')}
+$('modal').onclick=e=>{if(e.target.id==='modal')closeM()};
+const XBTN='<button class="mx" onclick="document.getElementById(\'modal\').classList.remove(\'on\')" aria-label="Закрыть">×</button>';
+function openTask(id,after){const t=ALL.find(x=>x.id===id),B=$('mbox');if(t.type==='bistro'&&!openTask.heard){openTask.heard=true;story('liza',BISTRO.lines,()=>{openTask(id,after);openTask.heard=false},{next:'Понял, еду'});return}let h=XBTN+`<h3 style="padding-right:50px">${t.title}</h3>`;
+ const fin=()=>{closeM();complete(t);after&&after()};
+ if(t.type==='traffic'){trafficGame(fin);return}
+ if(t.type==='quiz')h+=`<p style="font-size:17px">${t.q}</p>`+t.opts.map((o,i)=>`<button class="opt" data-i="${i}">${o}</button>`).join('')+`<p class="note" id="qh"></p>`;
+ if(t.type==='bistro')h+=`<p><b>${BISTRO.addr}</b></p><p>Завтрак из нового меню, авторский фильтр-кофе или авторский молочный. Код напечатан в чеке бистро.</p><button class="btn alt w100" id="rt" style="margin-bottom:10px">Построить маршрут</button><div id="rtc" style="display:none;gap:8px;margin-bottom:10px"><a class="btn alt" style="flex:1;display:flex;align-items:center;justify-content:center;text-decoration:none" href="https://yandex.ru/maps/?rtext=~${encodeURIComponent(BISTRO.addr)}&rtt=auto" target="_blank" rel="noopener">Яндекс Карты</a><a class="btn alt" style="flex:1;display:flex;align-items:center;justify-content:center;text-decoration:none" href="https://2gis.ru/vladivostok/search/${encodeURIComponent('Адмирала Фокина 10б')}" target="_blank" rel="noopener">2ГИС</a></div><input class="tx" id="code" placeholder="Код с чека бистро" autocomplete="off"><p class="note">В демо подходит любой код от 4 символов.</p><button class="btn w100" id="ok">Проверить</button>`;
+ if(t.type==='glass')h+=`<p>Среди гальки прячутся 5 стекляшек, отшлифованных морем. Найди все. Блестят иногда, присмотрись.</p><svg id="gl" class="pix" viewBox="0 0 120 78" style="width:100%;border:2px solid #000;border-radius:8px;background:#6b665e;touch-action:manipulation"></svg><p class="note" id="gs">Найдено: 0/5</p><button class="btn w100" id="ok" disabled>Положить обратно</button>`;
+ if(t.type==='fish')h+=`<p>Смотри на поплавок. Нырнул, жми «Подсекай!». Нажмёшь раньше или опоздаешь, рыба уйдёт.</p><svg class="pix" viewBox="0 0 120 70" style="width:100%;background:#1f4f8a;border-radius:10px;border:2px solid #000"><rect x="0" y="0" width="120" height="22" fill="#ff9f5a"/><rect x="0" y="22" width="120" height="48" fill="#1f4f8a"/><rect x="10" y="40" width="10" height="1" fill="#7cb4e8"/><rect x="80" y="55" width="14" height="1" fill="#7cb4e8"/><path d="M0 6L60 30" stroke="#111" stroke-width="1"/><g id="flt"><rect x="58" y="24" width="4" height="4" fill="#e8483a"/><rect x="58" y="28" width="4" height="3" fill="#fff"/></g></svg><p class="note" id="fs" style="font-size:17px;text-align:center;color:#f4ecd8">Ждём…</p><button class="btn red w100" id="ok">Подсекай!</button><p class="note" id="mr">Попыток: 3</p>`;
+ if(t.type==='code')h+=`<p>Возьми напиток в любом автокафе: код на стикере стакана.</p><input class="tx" id="code" placeholder="Код со стакана" autocomplete="off"><p class="note">В демо подходит любой код от 4 символов.</p><button class="btn w100" id="ok">Проверить</button>`;
+ if(t.type==='checkin')h+=`<p>Нажми, когда будешь на месте: сверим геолокацию в радиусе 300 метров.</p><button class="btn w100" id="ok">Я на месте</button><p class="note" id="st">В демо проверка имитируется.</p>`;
+ if(t.type==='photo')h+=`<p>${PHOTO}.</p><input type="file" accept="image/*" id="ph" aria-label="Фото" style="color:#f4ecd8;margin:6px 0 10px"><img id="pv" alt="" hidden style="max-width:100%;max-height:160px;display:block;margin-bottom:10px;border-radius:8px"><button class="btn w100" id="ok" disabled>Засчитать</button><button class="btn alt w100" id="sk" style="margin-top:8px">Демо: без фото</button>`;
+ if(t.type==='feedback')h+=`<p>Как тебе новинка?</p><div style="display:flex;gap:6px">${[1,2,3,4,5].map(n=>`<button class="opt" style="text-align:center" data-s="${n}">${n}</button>`).join('')}</div><input class="tx" id="fb" placeholder="Что поменять?" style="margin:8px 0"><button class="btn w100" id="ok" disabled>Отправить</button>`;
+ if(t.type==='mini'){const w=t.skin==='window';h+=`<p>${w?'Ты справа, окно слева. Тянись через пассажира и жми, когда рука над окном.':'Солнце садится. Жми, когда оно коснётся моря.'}</p><div class="meter"><div class="zone" id="zn"></div><div class="hand" id="hd"></div></div><button class="btn red w100" id="ok">${w?'Хватай!':'Снимай!'}</button><p class="note" id="mr">Попыток: 3</p>`}
+ B.innerHTML=h;$('modal').classList.add('on');
+ if(t.type==='quiz')B.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{if(+b.dataset.i===t.ok){sfx('coin');fin()}else{sfx('bad');b.classList.remove('bad');void b.offsetWidth;b.classList.add('bad');$('qh').textContent=t.hint}});
+ if(t.type==='bistro')$('rt').onclick=()=>{sfx('click');$('rt').style.display='none';$('rtc').style.display='flex'};
+ if(t.type==='code'||t.type==='bistro')$('ok').onclick=()=>{if($('code').value.trim().length>=4){sfx('coin');fin()}else{sfx('bad');$('code').focus()}};
+ if(t.type==='checkin')$('ok').onclick=()=>{$('ok').disabled=true;$('st').textContent='Ловим спутники…';setTimeout(()=>{sfx('coin');fin()},900)};
+ if(t.type==='photo'){$('ph').onchange=e=>{const f=e.target.files[0];if(!f)return;$('pv').src=URL.createObjectURL(f);$('pv').hidden=false;$('ok').disabled=false};$('ok').onclick=()=>{sfx('coin');fin()};$('sk').onclick=()=>{sfx('coin');fin()}}
+ if(t.type==='feedback'){B.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{B.querySelectorAll('[data-s]').forEach(x=>x.classList.toggle('sel',+x.dataset.s<=+b.dataset.s));$('ok').disabled=false;sfx('blip')});$('ok').onclick=()=>{sfx('coin');fin()}}
+ if(t.type==='fish'){let tries=3,bite=false,tm=null,bob=0,alive=true;const CATCH=['корюшку! Главная рыба Владика','камбалу размером с ладонь','навагу, Михалыч доволен','кед сорок второго размера. Тоже улов','чек из автокафе. Чайки передают привет'];
+  const anim=()=>{if(!alive||!$('flt'))return;bob+=.15;$('flt').setAttribute('transform',bite?'translate(0 6)':`translate(0 ${Math.sin(bob)*1.2})`);requestAnimationFrame(anim)};anim();
+  const wait=()=>{bite=false;$('fs').textContent='Ждём…';tm=setTimeout(()=>{if(!alive)return;bite=true;sfx('blip');$('fs').textContent='КЛЮЁТ!';tm=setTimeout(()=>{if(!alive)return;bite=false;tries--;sfx('bad');if(tries<=0){$('fs').textContent='Михалыч сжалился и отдал свою.';alive=false;$('ok').disabled=true;setTimeout(fin,1200)}else{$('mr').textContent=`Ушла! Попыток: ${tries}`;wait()}},700)},1200+Math.random()*2200)};wait();
+  $('ok').onclick=()=>{if(bite){clearTimeout(tm);alive=false;sfx('coin');$('fs').textContent='Поймал '+CATCH[Math.floor(Math.random()*CATCH.length)];$('ok').disabled=true;setTimeout(fin,1600)}else{clearTimeout(tm);tries--;sfx('bad');if(tries<=0){$('fs').textContent='Михалыч сжалился и отдал свою.';alive=false;$('ok').disabled=true;setTimeout(fin,1200)}else{$('mr').textContent=`Рано! Попыток: ${tries}`;wait()}}};
+  const stop=()=>{alive=false;clearTimeout(tm)};$('modal').addEventListener('click',function h(e){if(e.target.id==='modal'){stop();$('modal').removeEventListener('click',h)}})}
+ if(t.type==='glass'){const svg=$('gl'),GC=['#6aa89c','#c4a066','#8aaecb','#8eab72','#b98aa6'],PC=['#8a857c','#9b968c','#76716a','#a8a39a','#827a6e','#938a7c','#8a8f84','#9a8a78','#7f8790'];let peb=[];for(let r=0;r<7;r++)for(let c=0;c<10;c++)peb.push({x:Math.round(c*11.3+2+((r*7+c*5)%4)),y:r*11+2+((c*3+r)%3),w:7+((r+c)%3),h:5+((r*c)%2)});const pick=new Set();while(pick.size<5)pick.add(Math.floor(Math.random()*peb.length));const gl=[...pick];let found=new Set(),wrong=0,alive=true;
+  const draw=(sp)=>{let o='';peb.forEach((p,i)=>{const gi=gl.indexOf(i);const c=gi>=0?GC[gi]:PC[i%PC.length];o+=`<g data-i="${i}">${R(p.x,p.y,p.w,p.h,c)}${R(p.x+1,p.y-1,p.w-2,1,c)}${R(p.x+1,p.y+p.h,p.w-2,1,c)}${gi>=0?R(p.x+1,p.y+1,2,1,'#ffffffaa'):''}${found.has(i)?`<rect x="${p.x-1.5}" y="${p.y-2.5}" width="${p.w+3}" height="${p.h+5}" fill="none" stroke="#ffd23f" stroke-width="1.5"/>`:''}${sp===i?R(p.x+p.w-2,p.y-2,1,3,'#fff')+R(p.x+p.w-3,p.y-1,3,1,'#fff'):''}<rect x="${p.x-2}" y="${p.y-3}" width="${p.w+4}" height="${p.h+6}" fill="transparent"/></g>`});svg.innerHTML=o};draw();
+  const tw=()=>{if(!alive||!$('gl'))return;const left=gl.filter(i=>!found.has(i));if(left.length)draw(left[Math.floor(Math.random()*left.length)]);setTimeout(()=>{if(alive&&$('gl'))draw()},350);setTimeout(tw,wrong>=3?1100:2400)};setTimeout(tw,1500);
+  svg.onclick=e=>{const g=e.target.closest('[data-i]');if(!g||!alive)return;const i=+g.dataset.i;if(gl.includes(i)){if(found.has(i))return;found.add(i);sfx('coin');$('gs').textContent=`Найдено: ${found.size}/5`;draw();if(found.size===5){alive=false;sfx('sticker');$('gs').innerHTML='<b>Все пять!</b> Сфоткал на память? Теперь положи обратно: если каждый унесёт по стекляшке, пляж снова станет обычным.';$('ok').disabled=false}}else{wrong++;sfx('bad');if(wrong===3)$('gs').textContent=`Найдено: ${found.size}/5 · Подсказка: стекляшки блестят чаще`}};
+  $('ok').onclick=()=>{sfx('blip');toast('<span>Пляж сказал спасибо. +20 баллов</span>');fin()};
+  $('modal').addEventListener('click',function h(e){if(e.target.id==='modal'){alive=false;$('modal').removeEventListener('click',h)}})}
+ if(t.type==='mini'){let tries=3,pos=0,dir=1;const zl=30+Math.random()*40,zw=14;$('zn').style.left=zl+'%';$('zn').style.width=zw+'%';
+  const loop=()=>{if(!$('hd')||!$('modal').classList.contains('on'))return;pos+=dir*1.4;if(pos>97||pos<0)dir*=-1;$('hd').style.left=pos+'%';requestAnimationFrame(loop)};loop();
+  $('ok').onclick=()=>{if(pos>=zl-1&&pos<=zl+zw){sfx('coin');$('mr').textContent=t.skin==='window'?'Кофе в руке, пассажир цел!':'Идеальный кадр!';$('ok').disabled=true;setTimeout(fin,700)}else{tries--;sfx('bad');$('mr').textContent=tries>0?`Мимо! Попыток: ${tries}`:'Засчитаем, Гоша добрый.';if(tries<=0){$('ok').disabled=true;setTimeout(fin,900)}}}}}
+function complete(t){const before=ACH.filter(got);const secBefore=got(SECRET);S.done[t.id]=1;save();const nw=ACH.filter(a=>got(a)&&!before.includes(a));
+ if(!secBefore&&got(SECRET)){setTimeout(()=>{sfx('sticker');toast(`<svg class="pix" viewBox="0 0 9 9" width="34" height="34">${badge(10,0,0,1,true)}</svg><span>Золотая наклейка «${SECRET.n}»<br>+100 баллов</span>`,3200)},250)}
+ if(nw.length){const a=nw[nw.length-1],i=ACH.indexOf(a);setTimeout(()=>{sfx('sticker');toast(`<svg class="pix" viewBox="0 0 9 9" width="34" height="34">${badge(i,0,0,1,true)}</svg><span>Наклейка «${a.n}»<br>+${PS} баллов в копилку</span>`)},250);
+  const n=nStk();if(THR.includes(n))setTimeout(()=>{toast(`<span>${n} наклеек! Копилку можно<br>перевести в приложение: кнопка 3</span>`,3200)},3000);
+  if(n>=4&&!S.pushed&&S.emailAsked)setTimeout(pushEvent,3400)}
+ if(t.id==='mb')setTimeout(()=>toast(`<img src="${LIZA}" width="40" height="40" alt="" style="image-rendering:pixelated;border-radius:8px;border:2px solid #000;flex:none;width:40px;height:40px"><span>Лиза: приятного!<br>Её карточка теперь в альбоме</span>`,3000),300);
+ if(t.loc&&!S.emailAsked){S.emailAsked=true;save();setTimeout(()=>whenFree(emailStory),1400)}
+ else if(t.loc&&!S.trashOn&&doneCount()>=3){S.trashOn=1;save();setTimeout(()=>whenFree(trashStory),1800)}
+ else if(t.loc&&!S.snow&&!S.snowQ&&doneCount()>=5){S.snowQ=true;save();setTimeout(()=>whenFree(snowStory),1800)}
+ else if(t.loc&&!S.gullDone&&!S.gullQ&&doneCount()>=6){S.gullQ=true;save();/* в рабочей версии: && !S.email */setTimeout(()=>whenFree(gullStory),1800)}
+ deckUI();$('hPts')&&($('hPts').textContent=earned())}
+const TRASH=[[7,14,'b'],[17,15,'c'],[8,20,'p'],[6,22,'b'],[12,29,'c'],[17,29,'p'],[19,11,'b'],[18,5,'c']];
+const nTrash=()=>Object.keys(S.trash||{}).length;
+function trashSpr(t,cx,cy){const P={b:['..g.','.ggg','.gwg','.ggg','.ggg'],c:['.rr.','rssr','rssr','rssr','.rr.'],p:['w..w','wwww','wwww','wwww','.ww.']}[t];const C={g:'#4caf6a',w:'#f4f4f4',r:'#d33',s:'#c9ced6'};let o='';P.forEach((r,j)=>[...r].forEach((c,i)=>{if(c!=='.')o+=R(cx-6+i*3,cy-8+j*3,3,3,C[c])}));return o}
+function trashStory(){note('trash');sfx('gull');story('gosha',['Стоп! Ты видел, что на дорогах?','Бутылки, банки, пакеты. Чайки мусор не бросают, мы его только разносим по городу. Бросает кто-то с руками.','Город наш, значит и порядок наш. Езжай по точкам как обычно: мусор на дороге сам прыгнет в багажник, а я донесу до урны.'],()=>{drawMap()},{next:'Поехали убирать'})}
+function emailStory(){note('email');sfx('gull');story('gosha',['Уф, долетел! У меня к тебе дело от всех чаек Владивостока.','Мы устали убирать ваши чеки по парковкам, сопкам и набережным. Весь город в чеках, а нам потом гнёзда из них вить.','Укажи почту в приложении Кофемашины: чеки будут приходить туда. Тебе порядок, нам выходной. И +20 баллов сверху.'],null,{html:`<input class="tx" id="em" type="email" placeholder="${S.linked?'Почта из приложения: m•••@mail.ru':'почта@пример.ру'}" aria-label="Почта"><button class="btn red w100" id="emok" style="margin-top:10px">${S.linked?'Подтвердить почту':'Сохранить почту'} · +20 баллов</button>`,next:'Позже',bind:close=>{$('emok').onclick=()=>{const v=$('em').value.trim();if(!S.linked&&!/.+@.+\..+/.test(v)){sfx('bad');$('em').focus();return}S.email=true;save();sfx('cash');close();toast('<span>Почта сохранена, +20 баллов.<br>Чайки благодарят!</span>');deckUI();if($('hPts'))$('hPts').textContent=earned()}}})}
+function cvs(){const c=$('gc'),x=c.getContext('2d');x.imageSmoothingEnabled=false;return[c,x]}
+function topCar(x,cx,cy,col,w=26,h=40){x.fillStyle='#000';x.fillRect(cx-w/2-2,cy-h/2-2,w+4,h+4);x.fillStyle=col;x.fillRect(cx-w/2,cy-h/2,w,h);x.fillStyle='#bfe6ff';x.fillRect(cx-w/2+4,cy-h/2+7,w-8,8);x.fillRect(cx-w/2+4,cy+h/2-12,w-8,5);x.fillStyle='#ffe066';x.fillRect(cx-w/2+2,cy-h/2,5,3);x.fillRect(cx+w/2-7,cy-h/2,5,3)}
+function trafficGame(fin,tryN=1){const B=$('mbox');B.innerHTML=XBTN+`<h3>Пробка на Золотом</h3><p>18:00, мост стоит. Перестраивайся ◀ ▶ и объезжай машины. Обгони шестерых и не пролей кофе.${S.snow?' На мосту гололёд: машину заносит, перестраивайся заранее.':''}</p><canvas id="gc" width="300" height="300" style="width:100%;border:2px solid #000;border-radius:10px;background:#1b1b26;touch-action:none"></canvas><div style="display:flex;gap:8px;margin-top:10px"><button class="btn alt" id="lb" style="flex:1;font-size:22px">◀</button><button class="btn alt" id="rb" style="flex:1;font-size:22px">▶</button></div><p class="note" id="gs">Обогнал: 0/6 · Кофе: ●●●</p>`;$('modal').classList.add('on');
+ const[c,x]=cvs();const LN=[60,150,240];let px=150,pl=1,cars=[],dodged=0,spills=3,off=0,last=performance.now(),spawn=.6,alive=true,shake=0;
+ const mv=d=>{pl=Math.max(0,Math.min(2,pl+d));sfx('click')};$('lb').onclick=()=>mv(-1);$('rb').onclick=()=>mv(1);
+ c.onpointerdown=e=>{const r=c.getBoundingClientRect();mv(e.clientX-r.left<r.width/2?-1:1)};
+ const key=e=>{if(!alive)return;if(e.key==='ArrowLeft')mv(-1);if(e.key==='ArrowRight')mv(1)};document.addEventListener('keydown',key);
+ const end=win=>{alive=false;document.removeEventListener('keydown',key);if(win){sfx('win');$('gs').textContent='Проехал! Кофе цел, пробка позади.';setTimeout(fin,1300)}else{sfx('bad');$('gs').innerHTML=tryN>=2?'Кофе пролит, но Гоша засчитает: пробка есть пробка.':'Кофе пролит. <button class="btn" id="again2" style="min-height:40px;margin-left:6px">Ещё раз</button>';if(tryN>=2)setTimeout(fin,1500);else $('again2').onclick=()=>trafficGame(fin,tryN+1)}};
+ function loop(now){if(!alive||!$('gc'))return;if(!$('modal').classList.contains('on')){alive=false;document.removeEventListener('keydown',key);return}const dt=Math.min(.05,(now-last)/1000);last=now;off=(off+dt*220)%40;spawn-=dt;
+  if(spawn<=0){const lane=Math.floor(Math.random()*3);cars.push({l:lane,y:-30,c:['#3a8dde','#f4ecd8','#4cd964','#b28dff','#ffb31a'][Math.floor(Math.random()*5)]});spawn=.85+Math.random()*.5}
+  const sp=150+dodged*12;cars.forEach(k=>k.y+=sp*dt);
+  px+=(LN[pl]-px)*Math.min(1,dt*(S.snow?3.2:14));const cl=Math.round((px-60)/90);cars=cars.filter(k=>{if(k.l===cl&&Math.abs(LN[k.l]-px)<34&&k.y>230&&k.y<290){spills--;shake=8;sfx('bad');return false}if(k.y>330){dodged++;sfx('blip');return false}return true});
+  x.save();if(shake>0){x.translate((Math.random()-.5)*shake,0);shake-=1}
+  x.fillStyle='#2b2b33';x.fillRect(0,0,300,300);x.fillStyle='#ffcf5a';x.fillRect(0,0,6,300);x.fillRect(294,0,6,300);x.fillStyle='#fff';for(let y=-40+off;y<300;y+=40){x.fillRect(103,y,4,20);x.fillRect(193,y,4,20)}
+  x.fillStyle='#e8e0ff';for(let y=-40+off*.5;y<300;y+=80){x.fillRect(8,y,2,30);x.fillRect(290,y,2,30)}
+  if(S.snow){x.fillStyle='#cfe3f2';for(let i=0;i<14;i++)x.fillRect((i*67+off*3)%300,(i*41+off*5)%300,2,2)}cars.forEach(k=>topCar(x,LN[k.l],k.y,k.c));topCar(x,px,260,S.col);x.fillStyle='#5b3a29';x.fillRect(px-4,252,8,8);x.restore();
+  $('gs').textContent=`Обогнал: ${Math.min(dodged,6)}/6 · Кофе: ${'●'.repeat(Math.max(0,spills))}${'○'.repeat(3-Math.max(0,spills))}`;
+  if(dodged>=6)return end(true);if(spills<=0)return end(false);requestAnimationFrame(loop)}
+ requestAnimationFrame(loop)}
+function whenFree(fn){if($('story').classList.contains('on')||$('modal').classList.contains('on'))setTimeout(()=>whenFree(fn),1500);else fn()}
+function snowStory(){S.snow=true;save();note('snow');sfx('gull');story('gosha',['Ого, снег! Во Владике погода меняется быстрее, чем светофор на Светланской.','Дороги во льду, на сопках скользко. Машинка теперь едет осторожно, а на мосту её заносит. Сам видишь, лапы разъезжаются.','Зато самое время для горячего. Заезжай в любое автокафе: согревающий напиток вне очереди, +60 баллов.'],()=>{if(S.stage==='map')drawMap();else show('map')},{next:'Осторожно поехали'})}
+function doneCount(){return ALL.filter(t=>S.done[t.id]).length}
+function gullStory(){note('gulls');sfx('gull');story('gosha',['Караул! Опять чеки! Весь Владик в бумажках, ветер их по сопкам гоняет.','Помоги: лови чеки стаканом, пока они не улетели в бухту. За каждый пойманный по 2 балла.','А потом давай уже почту, чтобы чеки шли тебе, а не к нам в гнёзда.'],()=>gullGame(),{next:'Ловить!'})}
+function gullGame(){S.gullDone=true;save();const B=$('mbox');B.innerHTML=XBTN+`<h3>Чайки против чеков</h3><p>Ветер гоняет чеки, чайки воруют их на лету. Двигай стакан пальцем или кнопками. 20 секунд.</p><canvas id="gc" width="300" height="300" style="width:100%;border:2px solid #000;border-radius:10px;background:#2a5a9a;touch-action:none"></canvas><div style="display:flex;gap:8px;margin-top:10px"><button class="btn alt" id="lb" style="flex:1;font-size:22px">◀</button><button class="btn alt" id="rb" style="flex:1;font-size:22px">▶</button></div><p class="note" id="gs">Поймано: 0 · 20 с</p><div id="gend"></div>`;$('modal').classList.add('on');
+ const[c,x]=cvs();let cup=150,rec=[],gulls=[],got=0,stolen=0,lost=0,tl=20,last=performance.now(),spawn=.3,gs=1.2,gx=40,gd=1,alive=true,hold=0,wind=0,windT=0,windTarget=0,msg='',msgT=0;
+ $('lb').onpointerdown=()=>hold=-1;$('rb').onpointerdown=()=>hold=1;['lb','rb'].forEach(id=>{$(id).onpointerup=$(id).onpointerleave=()=>hold=0});
+ c.onpointermove=c.onpointerdown=e=>{const r=c.getBoundingClientRect();cup=Math.max(16,Math.min(284,(e.clientX-r.left)/r.width*300))};
+ const key=e=>{if(e.key==='ArrowLeft')cup=Math.max(16,cup-22);if(e.key==='ArrowRight')cup=Math.min(284,cup+22)};document.addEventListener('keydown',key);
+ const drawGull=(gx,gy,flap,dir)=>{x.save();x.translate(gx,gy);x.scale(dir,1);x.fillStyle='#fff';[[0,2],[1,1],[2,1],[3,2],[4,2],[5,2],[6,1],[7,1],[8,2]].forEach(([a,b])=>x.fillRect(-18+a*4,b*4+(flap&&(a<2||a>6)?-5:0),4,4));x.fillRect(-6,8,12,6);x.fillStyle='#ffb31a';x.fillRect(6,10,5,3);x.fillStyle='#111';x.fillRect(3,9,2,2);x.restore()};
+ function loop(now){if(!alive||!$('gc'))return;if(!$('modal').classList.contains('on')){alive=false;document.removeEventListener('keydown',key);return}
+  const dt=Math.min(.05,(now-last)/1000);last=now;tl-=dt;spawn-=dt;gs-=dt;windT-=dt;const prog=1-tl/20;
+  if(windT<=0){windTarget=(Math.random()<.5?-1:1)*(40+Math.random()*90*(.5+prog));windT=1.5+Math.random()*1.5;if(Math.abs(windTarget)>70){msg=windTarget<0?'← ПОРЫВ ВЕТРА':'ПОРЫВ ВЕТРА →';msgT=1}}
+  wind+=(windTarget-wind)*dt*2;
+  cup=Math.max(16,Math.min(284,cup+hold*280*dt));gx+=gd*100*dt;if(gx>270||gx<30)gd*=-1;
+  if(spawn<=0){rec.push({x:gx,y:40,v:90+Math.random()*70+prog*80,r:0,ph:Math.random()*6,up:Math.random()<.25?1:0});spawn=.4+Math.random()*.3-prog*.12}
+  if(gs<=0){const dir=Math.random()<.5?1:-1;gulls.push({x:dir>0?-30:330,y:90+Math.random()*120,d:dir,v:150+Math.random()*90});sfx('gull');gs=1.6+Math.random()*1.6-prog*.6}
+  gulls.forEach(g=>g.x+=g.d*g.v*dt);gulls=gulls.filter(g=>g.x>-40&&g.x<340);
+  rec.forEach(k=>{k.ph+=dt*4;k.y+=k.v*dt*(k.up&&k.y>150&&k.y<200?-0.6:1);k.x+=(wind+Math.sin(k.ph)*45)*dt;k.r=Math.sin(k.ph)*.6;if(k.x<-15||k.x>315){k.gone=1;lost++}});
+  rec=rec.filter(k=>{if(k.gone)return false;for(const g of gulls){if(Math.abs(g.x-k.x)<18&&Math.abs(g.y+8-k.y)<14){stolen++;msg='Чайка утащила чек!';msgT=.9;return false}}if(k.y>252&&k.y<282&&Math.abs(k.x-cup)<17){got++;sfx('coin');return false}if(k.y>=300){lost++;return false}return true});
+  x.fillStyle='#2a5a9a';x.fillRect(0,0,300,300);x.fillStyle='#ffffff22';for(let i=0;i<5;i++){const wy=60+i*45,wx=((now/8)*(wind>0?1:-1)+i*70)%340;x.fillRect((wx+340)%340-20,wy,30,1)}
+  x.fillStyle='#1f4f8a';x.fillRect(0,270,300,30);x.fillStyle='#ffffff55';for(let i=0;i<6;i++)x.fillRect((i*53+now/40)%300,285,14,2);
+  drawGull(gx,20,Math.sin(now/120)>0,gd);gulls.forEach(g=>drawGull(g.x,g.y,Math.sin(now/90+g.y)>0,g.d));
+  rec.forEach(k=>{x.save();x.translate(k.x,k.y);x.rotate(k.r);x.fillStyle='#fff';x.fillRect(-7,-10,14,20);x.fillStyle='#9aa';for(let i=0;i<4;i++)x.fillRect(-5,-7+i*4,10,1);x.restore()});
+  x.fillStyle='#000';x.fillRect(cup-14,248,28,34);x.fillStyle='#f4efe6';x.fillRect(cup-12,250,24,30);x.fillStyle='#3a2a22';x.fillRect(cup-14,246,28,6);x.fillStyle='#ff6b4a';x.fillRect(cup-12,262,24,6);
+  if(msgT>0){msgT-=dt;x.fillStyle='#ffd23f';x.font='bold 15px Rubik, sans-serif';x.textAlign='center';x.fillText(msg,150,70)}
+  $('gs').textContent=`Поймано: ${got} · улетело: ${lost+stolen} · ${Math.max(0,Math.ceil(tl))} с`;
+  if(tl<=0){alive=false;document.removeEventListener('keydown',key);const pts=Math.min(30,got*2);S.gullPts=pts;save();sfx('cash');deckUI();
+   $('gend').innerHTML=`<div class="card" style="margin-top:8px"><b>Поймано ${got}, чайки утащили ${stolen}, ветер унёс ${lost}: +${pts} баллов</b>${S.email?'<div class="sub">Почта уже указана, чайки довольны.</div><button class="btn w100" id="gok">Отлично</button>':`<div class="sub">Видишь, что творится? Укажи почту для чеков в приложении, и ещё +20 баллов.</div><input class="tx" id="em2" type="email" placeholder="почта@пример.ру" aria-label="Почта"><button class="btn red w100" id="emok2" style="margin-top:8px">Сохранить почту · +20</button><button class="btn ghost w100" id="gok">Позже</button>`}</div>`;
+   $('gok').onclick=()=>{closeM();if($('hPts'))$('hPts').textContent=earned()};if($('emok2'))$('emok2').onclick=()=>{if(!/.+@.+\..+/.test($('em2').value.trim())){sfx('bad');$('em2').focus();return}S.email=true;save();sfx('cash');closeM();toast('<span>Почта сохранена, +20.<br>Чайки аплодируют</span>');deckUI();if($('hPts'))$('hPts').textContent=earned()};return}
+  requestAnimationFrame(loop)}
+ requestAnimationFrame(loop)}
+function pushEvent(){if(S.pushed)return;if($('story').classList.contains('on')||$('modal').classList.contains('on')){setTimeout(pushEvent,3000);return}S.pushed=true;save();stopMus();$('mbox').innerHTML=`<h3>Прошло 2 дня…</h3><p style="font-size:17px">Ты закрыл игру и уехал по делам. Телефон в подстаканнике.</p>`;$('modal').classList.add('on');note('push');
+ setTimeout(()=>{closeM();sfx('push');$('push').innerHTML=`<div style="width:36px;height:36px;border-radius:8px;background:#12203a;flex:none;display:grid;place-items:center;color:#fff;font:700 18px Manrope">Г</div><div><b>Гоша · Правый руль</b><br>На Русском туман! Проедь мост, пока не рассеялся: наклейка «Мостовик» ближе, чем кажется.</div>`;$('push').classList.add('on')},1600)}
+$('push').onclick=()=>{$('push').classList.remove('on');show('map','push')};
+
+/* ---------- stickers ---------- */
+const SPOTS=[[40,33,-6],[69,33,4],[98,33,-3],[127,33,5],[156,34,-5],[28,51,5],[60,51,-4],[92,51,3],[124,51,-6],[156,51,4]];
+document.addEventListener('click',e=>{const b=e.target.closest('[data-pc]');if(b)openPostcard(b.dataset.pc)});
+function drawStk(){$('sStk').textContent=nStk()+'/10';let o=R(0,92,220,18,'#141f3a');for(let x=0;x<220;x+=16)o+=R(x,100,8,2,'#2c3e66');o+=car(14,8,12,S.car,S.col);
+ ACH.forEach((a,i)=>{const[x,y,r]=SPOTS[i];o+=got(a)?badge(i,x,y,1.9,true,r):`<rect x="${x+2}" y="${y+2}" width="13" height="13" fill="none" stroke="#ffffff66" stroke-width="1.5" stroke-dasharray="3 2"/>`});$('carBig').innerHTML=o;
+ $('album').innerHTML=`<div class="card" style="grid-column:1/-1;margin:0;padding:10px"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><b>Открытки ${Object.keys(S.cards||{}).length}/${SIGHTS.length}</b><span style="font-size:13px;color:${albumFull()?'#4cd964':'#ffd23f'}">${albumFull()?`Альбом собран · +${PALB} Б`:`Собери все: +${PALB} Б`}</span></div><div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:8px">${SIGHTS.map(x=>S.cards&&S.cards[x.id]?`<button class="choice" data-pc="${x.id}" style="padding:4px"><svg class="pix" viewBox="0 0 120 80" style="width:100%;display:block;border-radius:4px">${cardArt(x.scene,pcData(x.id).ed)}</svg><span style="font-size:12px">${x.name}${pcData(x.id).ed?` <b style="color:#ffd23f">${pcData(x.id).ed==='snow'?'❄':'☾'}</b>`:''}</span></button>`:`<div class="choice" style="opacity:.5;font-size:12px;display:grid;place-items:center">?<br>${x.name}</div>`).join('')}</div></div>`+(S.done.mb?`<div class="card" style="grid-column:1/-1;display:flex;gap:12px;align-items:center;margin:0;padding:10px;border-color:#ffd23f"><img src="${LIZA}" width="64" height="64" alt="Шеф-бариста Лиза" style="image-rendering:pixelated;border-radius:10px;border:2px solid #000;flex:none;width:64px;height:64px"><div style="font-size:14px;line-height:1.3"><b>Знакомство с шеф-баристой</b><br><span style="color:#a9b8d8">Лиза, шеф-бариста Кофемашины. Бонусная карточка из бистро на Фокина</span></div></div>`:'')+ACH.map((a,i)=>`<div class="card" style="display:flex;gap:10px;align-items:center;margin:0;padding:10px;${got(a)?'':'opacity:.6'}"><svg class="pix" viewBox="0 0 9 9" width="36" height="36">${badge(i,0,0,1,got(a))}</svg><div style="font-size:14px;line-height:1.25"><b>${a.n}</b><br><span style="color:#a9b8d8">${got(a)?'есть':a.d}</span></div></div>`).join('')}
+
+/* ---------- points ---------- */
+function code(){let h=7;for(const k of Object.keys(S.done).sort())h=(h*31+k.charCodeAt(0)*k.length)%9000;return `25-PR-${1000+h}`}
+function drawPts(){const n=nStk(),w=wallet(),nt=nextThr(),can=THR.some(t=>t<=n)&&w>0;$('linkSt').textContent=S.linked?'приложение привязано':'приложение не привязано';
+ $('ptsBody').innerHTML=`<div class="card"><div class="sub" style="margin-top:0">В копилке игры</div><div class="big">${w}</div><div class="sub">Уже в приложении: <b style="color:#4cd964">${S.sent}</b> баллов</div>
+  ${nt?`<div class="sub" style="margin-bottom:6px">Следующий перевод на ${nt} наклейках, осталось ${nt-n}</div><div class="bar"><i style="width:${Math.min(100,n/nt*100)}%"></i></div>`:''}
+  ${can?`<button class="btn red w100" style="margin-top:14px" id="tr">${S.linked?`Перевести ${w} баллов в приложение`:'Привязать приложение и перевести'}</button>`:`<div class="sub" style="margin-top:12px;text-align:center">Перевод в приложение откроется на ${nt||10} наклейках</div>`}</div>
+  ${S.email?'':`<div class="card" style="border-color:#7cf0ff"><b>Бонус от Гоши: почта для чеков</b><div class="sub">+20 баллов, и чайкам меньше работы.</div><button class="btn alt w100" id="emb">Указать почту</button></div>`}<div class="card"><div class="step"><span class="num">10</span>Набор «Правый руль»</div><div class="sub">Наклейка на твою машину и термокружка, плюс ${PFIN} баллов. Забираешь в окне любого автокафе.</div>${n>=10?(S.red?'<div class="tag" style="display:inline-block">Выдано</div>':'<button class="btn w100" id="rd">Показать код в окне</button>'):`<div class="sub">Осталось наклеек: ${10-n}</div>`}</div>
+  <div class="card"><div class="sub" style="margin-top:0">История переводов</div>${S.hist.length?S.hist.map(h=>`<div class="hist"><span>${h[0]}</span><span>+${h[1]}</span></div>`).join(''):'<div class="note">Пока пусто</div>'}</div>`;
+ if($('tr'))$('tr').onclick=()=>{if(!S.linked){S.linked=true;S.phone=S.phone||'+7 9•• •••-••-12'}transfer(`Порог ${THR.filter(t=>t<=n).pop()} наклеек`);drawPts()};
+ if($('rd'))$('rd').onclick=redeem;if($('emb'))$('emb').onclick=()=>{S.emailAsked=true;save();emailStory()}}
+function redeem(){note('final');$('mbox').innerHTML=`<h3>Набор «Правый руль»</h3><p>Подъезжай к окну и покажи экран бариста.</p><div class="coupon"><img src="${KM_LOCK_R}" alt="Coffee Machine" style="height:40px;image-rendering:pixelated;display:block;margin:0 auto 8px">${code()}</div><button class="btn w100" id="scan">Бариста отсканировал</button>`;$('modal').classList.add('on');
+ $('scan').onclick=()=>{S.red=true;save();closeM();if(wallet()>0)transfer('Финал');sfx('win');final()}}
+function final(){show('final');note('final');const nick=S.nick||'Водитель';let o=R(0,92,220,18,'#141f3a')+car(14,8,12,S.car,S.col);ACH.forEach((a,i)=>{const[x,y,r]=SPOTS[i];o+=badge(i,x,y,1.9,true,r)});
+ $('finalBody').innerHTML=`<div class="px" style="font-size:16px;line-height:1.5;color:#ffd23f;margin:18px 0 10px">МАРШРУТ<br>ПРОЙДЕН</div><p style="font-size:18px">${nick}, все три правды Владика твои: сопки, туман и правый руль.</p><div style="background:#ff6b4a;border:3px solid #000;border-radius:12px;padding:10px;margin:14px 0"><svg class="pix" viewBox="0 0 220 110" style="width:100%;background:#0d1730">${o}</svg><div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px"><span style="font:700 15px Rubik">${nick} · 10/10 · ${S.sent} баллов</span><img src="${KM_LOCK_W}" alt="Coffee Machine" style="height:30px;image-rendering:pixelated"></div></div><button class="btn w100" id="share">Скопировать текст для сторис</button><p class="note" id="shn">Карточку сохраняешь скриншотом и выкладываешь с отметкой сети.</p><div class="card" style="text-align:left"><b style="color:#ffd23f">Скоро</b><br>Зимний сезон: маяк во льду, пар над бухтой и секретная точка, о которой Гоша пока молчит.</div><button class="btn alt w100" id="again">На карту</button>`;
+ $('share').onclick=async()=>{try{await navigator.clipboard.writeText('Я собрал «Правый руль»: 10 наклеек по Владику и подарок от Кофемашины. Твоя очередь, водитель!');$('shn').textContent='Скопировано!'}catch(e){$('shn').textContent='Скопируй вручную: «Я собрал Правый руль. Твоя очередь, водитель!»'}};
+ $('again').onclick=()=>show('map')}
+
+/* ---------- wiring ---------- */
+document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{S.src=b.dataset.go;save();drawBoot();show('boot')});
+$('bootSnd').onclick=()=>{S.tmute=!S.tmute;save();bootSndUI();if(S.tmute)titleStop();else titlePlay()};
+$('start').onclick=()=>{A();titleStop();sfx('coin');setTimeout(()=>sfx('gull'),300);drawIntroArt();show('intro','m0');story('gosha',['Здорово, водитель! Я Гоша, чайка-штурман.','Во Владике три правды: сопки, туман и правый руль. Сегодня соберём все три.','Катайся по точкам, клей наклейки на машину и копи баллы для приложения.','Начнём с простого: код со стакана, и 50 баллов твои. Без шуток.'],()=>show('m0'),{next:'Поехали'})};
+$('skip').onclick=()=>{if(!S.done.m0){S.done.m0=1;S.m0s=4;S.nick=S.nick||'Сопкоход'}const a=ACH.find(a=>!got(a));if(a)a.r.forEach(id=>{if(!S.done[id]){const t=ALL.find(x=>x.id===id);if(t)complete(t)}});save();const cur=S.stage;if(['map','stk','pts','m0'].includes(cur))show(cur);else deckUI()};
+$('reset').onclick=()=>{stopMus();S=fresh();save();closeM();$('story').classList.remove('on');$('coach').classList.remove('on');document.querySelectorAll('.dlg').forEach(d=>d.remove());show('touch')};
+addEventListener('resize',()=>{if(S.stage==='map')drawMap()});
+const resume=['map','stk','pts','m0'].includes(S.stage)?S.stage:'touch';show(resume);drawBoot();
+}
+</script>
+</body>
+</html>
