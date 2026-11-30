@@ -170,7 +170,7 @@ input.tx{width:100%;font:500 17px Onest;padding:12px;border-radius:10px;border:2
 
     <section class="scr on" id="s-boot" style="background:#322416">
       <svg class="pix" id="bootArt" viewBox="0 0 120 150" style="width:100%;flex:1"></svg>
-      <button id="bootSnd" class="sndb" aria-label="Музыка заставки">♪ ВКЛ</button>
+      <button id="bootSnd" class="sndb" aria-label="Музыка заставки">♪ ВКЛ</button><button id="bootReset" class="sndb" style="right:auto;left:14px" aria-label="Начать игру заново">↺ Сброс</button>
       <div style="position:absolute;top:64px;left:0;right:0;text-align:center;pointer-events:none">
         <div class="bLogo"><img id="kmTitle" alt="Кофемашина" width="200" height="43" style="height:43px;width:200px;display:block"><div class="bShine" id="bShine"></div></div><div class="bSub" style="font:700 11px Onest;letter-spacing:.2em;color:#ecdfd5;margin:8px 0 16px">ПРЕДСТАВЛЯЕТ</div>
         <div class="px bTitle" style="font-size:26px;line-height:1.3;color:#fff;text-shadow:3px 3px 0 #ED142E,6px 6px 0 #322416">ПРАВЫЙ<br>РУЛЬ</div>
@@ -421,7 +421,7 @@ const nextThr=()=>THR.find(t=>t>nStk());
 /* ---------- navigation ---------- */
 function show(id,nk){document.querySelectorAll('.scr').forEach(s=>s.classList.toggle('on',s.id==='s-'+id));note(nk||id);S.stage=id;save();
  $('S').classList.toggle('deckon',['map','loc','stk','pts'].includes(id));document.querySelectorAll('.key[data-k]').forEach(k=>k.classList.toggle('on',k.dataset.k===id||(id==='loc'&&k.dataset.k==='map')));
- if(id==='boot'){drawBoot();bootSndUI();titlePlay()}else titleStop();if(id==='map')drawMap();if(id==='stk')drawStk();if(id==='pts')drawPts();if(id==='m0')drawM0();deckUI()}
+ if(id==='boot'){drawBoot();bootSndUI();titlePlay()}else titleStop();if(id==='map')drawMap();if(id==='stk')drawStk();if(id==='pts'){drawPts();$('ptsBody').insertAdjacentHTML('beforeend','<button class="btn ghost w100" id="ptsReset" style="margin-top:18px">↺ Начать игру заново</button>');$('ptsReset').onclick=askReset}if(id==='m0')drawM0();deckUI()}
 let tt;function toast(h,ms){$('toast').innerHTML=h;$('toast').classList.add('on');clearTimeout(tt);tt=setTimeout(()=>$('toast').classList.remove('on'),ms||2600)}
 
 /* ---------- scenes ---------- */
@@ -762,11 +762,13 @@ function final(){show('final');note('final');const nick=S.nick||'Водител�
  $('again').onclick=()=>show('map')}
 
 /* ---------- wiring ---------- */
+$('bootReset').onclick=()=>{sfx('click');askReset()};
 $('bootSnd').onclick=()=>{S.tmute=!S.tmute;save();bootSndUI();if(S.tmute)titleStop();else titlePlay()};
 $('start').onclick=()=>{A();titleStop();sfx('coin');setTimeout(()=>sfx('gull'),300);drawIntroArt();show('intro','m0');story('kot',['Мяу! Я котёнок Кофемашины. Наполовину кот, наполовину кофемашина и полностью за рулём.','Лучшие путешествия начинаются с кофе. Мы с Гошей проведём тебя по Полосатому маршруту через весь Владик.'],()=>story('gosha',['Здорово, водитель! Я Гоша, чайка-штурман.','Во Владике три правды: сопки, туман и правый руль. Сегодня соберём все три.','Катайся по точкам, клей наклейки на машину и копи баллы для приложения.','Начнём с простого: код со стакана, и 50 баллов твои. Без шуток.'],()=>show('m0'),{next:'Поехали'}),{next:'Дальше'})};
+function askReset(){$('mbox').innerHTML=XBTN+`<h3>Начать игру заново?</h3><p>Сотрутся позывной, машина, наклейки, открытки и баллы в игре. Баллы, которые уже ушли в приложение, останутся там.</p><button class="btn w100" id="rsYes">Да, начать заново</button><button class="btn alt w100" id="rsNo" style="margin-top:8px">Отмена</button>`;$('modal').classList.add('on');$('rsNo').onclick=closeM;$('rsYes').onclick=()=>{titleStop();resetGame();toast('<span>Игра сброшена. Поехали заново!</span>')}}
 const resetGame=()=>{stopMus();S=fresh();save();closeM();$('story').classList.remove('on');$('coach').classList.remove('on');document.querySelectorAll('.dlg').forEach(d=>d.remove());show('boot')};
 addEventListener('resize',()=>{if(S.stage==='map')drawMap()});
-{const q=new URLSearchParams(location.search).get('src');if(q){S.src=q;save()}}
+{const P=new URLSearchParams(location.search);if(P.get('reset')==='1'){S=fresh();save();history.replaceState(null,'',location.pathname)}const q=P.get('src');if(q){S.src=q;save()}}
 const resume=['map','stk','pts','m0'].includes(S.stage)?S.stage:'boot';show(resume);drawBoot();
 document.addEventListener('pointerdown',function unlock(){A();document.removeEventListener('pointerdown',unlock)},{once:true});
 }
